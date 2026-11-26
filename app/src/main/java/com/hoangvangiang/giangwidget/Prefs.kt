@@ -1,0 +1,134 @@
+package com.hoangvangiang.giangwidget
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class WidgetEvent(val name: String, val day: Int, val month: Int)
+
+/** Toàn bộ cài đặt widget — SharedPreferences dùng chung giữa app và widget. */
+class Prefs(context: Context) {
+    private val sp = context.getSharedPreferences("giangwidget", Context.MODE_PRIVATE)
+
+    var showClock: Boolean
+        get() = sp.getBoolean("showClock", true)
+        set(v) = sp.edit().putBoolean("showClock", v).apply()
+    var showLunar: Boolean
+        get() = sp.getBoolean("showLunar", true)
+        set(v) = sp.edit().putBoolean("showLunar", v).apply()
+    var showWeather: Boolean
+        get() = sp.getBoolean("showWeather", true)
+        set(v) = sp.edit().putBoolean("showWeather", v).apply()
+    var showEvents: Boolean
+        get() = sp.getBoolean("showEvents", true)
+        set(v) = sp.edit().putBoolean("showEvents", v).apply()
+    var showQr: Boolean
+        get() = sp.getBoolean("showQr", true)
+        set(v) = sp.edit().putBoolean("showQr", v).apply()
+    var showLogo: Boolean
+        get() = sp.getBoolean("showLogo", true)
+        set(v) = sp.edit().putBoolean("showLogo", v).apply()
+
+    /** Độ trong suốt của nền: 0–90 (%). */
+    var transparency: Int
+        get() = sp.getInt("transparency", 55)
+        set(v) = sp.edit().putInt("transparency", v).apply()
+    var bgColorIdx: Int
+        get() = sp.getInt("bgColorIdx", 0)
+        set(v) = sp.edit().putInt("bgColorIdx", v).apply()
+    var textColorIdx: Int
+        get() = sp.getInt("textColorIdx", 0)
+        set(v) = sp.edit().putInt("textColorIdx", v).apply()
+
+    var qrMode: String
+        get() = sp.getString("qrMode", "vietqr") ?: "vietqr"
+        set(v) = sp.edit().putString("qrMode", v).apply()
+    var bankBin: String
+        get() = sp.getString("bankBin", "") ?: ""
+        set(v) = sp.edit().putString("bankBin", v).apply()
+    var bankName: String
+        get() = sp.getString("bankName", "") ?: ""
+        set(v) = sp.edit().putString("bankName", v).apply()
+    var accountNo: String
+        get() = sp.getString("accountNo", "") ?: ""
+        set(v) = sp.edit().putString("accountNo", v).apply()
+    var accountName: String
+        get() = sp.getString("accountName", "") ?: ""
+        set(v) = sp.edit().putString("accountName", v).apply()
+    var qrAmount: String
+        get() = sp.getString("qrAmount", "") ?: ""
+        set(v) = sp.edit().putString("qrAmount", v).apply()
+    var qrNote: String
+        get() = sp.getString("qrNote", "") ?: ""
+        set(v) = sp.edit().putString("qrNote", v).apply()
+    var qrFreeText: String
+        get() = sp.getString("qrFreeText", "") ?: ""
+        set(v) = sp.edit().putString("qrFreeText", v).apply()
+
+    fun events(): List<WidgetEvent> {
+        val raw = sp.getString("eventsJson", null)
+        if (raw == null) {
+            return listOf(
+                WidgetEvent("Tết Nguyên Đán", 6, 2),
+                WidgetEvent("Đông chí", 21, 12)
+            )
+        }
+        val list = mutableListOf<WidgetEvent>()
+        try {
+            val arr = JSONArray(raw)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                list.add(WidgetEvent(o.getString("name"), o.getInt("d"), o.getInt("m")))
+            }
+        } catch (e: Exception) {
+            // dữ liệu hỏng -> danh sách trống
+        }
+        return list
+    }
+
+    fun saveEvents(events: List<WidgetEvent>) {
+        val arr = JSONArray()
+        for (e in events) {
+            arr.put(JSONObject().put("name", e.name).put("d", e.day).put("m", e.month))
+        }
+        sp.edit().putString("eventsJson", arr.toString()).apply()
+    }
+
+    // ---- Cache thời tiết ----
+    var weather: Weather.Data?
+        get() {
+            if (!sp.getBoolean("wHas", false)) return null
+            return Weather.Data(
+                tempNow = sp.getInt("wTemp", 0),
+                humidity = sp.getInt("wHum", 0),
+                code = sp.getInt("wCode", 0),
+                tomorrowMin = sp.getInt("wMin", 0),
+                tomorrowMax = sp.getInt("wMax", 0),
+                fetchedAt = sp.getLong("wAt", 0L)
+            )
+        }
+        set(v) {
+            val e = sp.edit()
+            if (v == null) {
+                e.putBoolean("wHas", false)
+            } else {
+                e.putBoolean("wHas", true)
+                    .putInt("wTemp", v.tempNow)
+                    .putInt("wHum", v.humidity)
+                    .putInt("wCode", v.code)
+                    .putInt("wMin", v.tomorrowMin)
+                    .putInt("wMax", v.tomorrowMax)
+                    .putLong("wAt", v.fetchedAt)
+            }
+            e.apply()
+        }
+
+    companion object {
+        /** Màu nền (RGB): đen kính, trắng kính, cam blog, xanh đêm. */
+        val BG_COLORS = intArrayOf(0x10141E, 0xFFFFFF, 0xE07B2A, 0x182A54)
+        val BG_NAMES = arrayOf("Đen kính", "Trắng kính", "Cam blog", "Xanh đêm")
+        /** Màu chữ (RGB): trắng, vàng, cam, nâu đen. */
+        val TEXT_COLORS = intArrayOf(0xFFFFFF, 0xFFC46B, 0xF08A24, 0x2A1A05)
+        val TEXT_NAMES = arrayOf("Trắng", "Vàng", "Cam", "Nâu đen")
+    }
+}

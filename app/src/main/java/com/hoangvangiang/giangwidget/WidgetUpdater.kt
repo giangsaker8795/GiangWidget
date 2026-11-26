@@ -1,0 +1,252 @@
+package com.hoangvangiang.giangwidget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.view.View
+import android.widget.RemoteViews
+import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.util.Date
+import java.util.Locale
+
+/** Dựng RemoteViews cho cả 2 cỡ widget từ cùng một nguồn cài đặt. */
+object WidgetUpdater {
+
+    private fun argb(alpha: Int, rgb: Int): Int =
+        Color.argb(alpha, Color.red(rgb), Color.green(rgb), Color.blue(rgb))
+
+    private fun roundedBitmap(w: Int, h: Int, radius: Float, fill: Int, stroke: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val rect = RectF(2f, 2f, w - 2f, h - 2f)
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill; style = Paint.Style.FILL }
+        canvas.drawRoundRect(rect, radius, radius, fillPaint)
+        if (stroke != 0) {
+            val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = stroke; style = Paint.Style.STROKE; strokeWidth = 2.5f
+            }
+            canvas.drawRoundRect(rect, radius, radius, strokePaint)
+        }
+        return bmp
+    }
+
+    private fun circleAvatar(context: Context): Bitmap {
+        val src = BitmapFactory.decodeResource(context.resources, R.drawable.avatar)
+        val size = 240
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val shader = android.graphics.BitmapShader(src, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP)
+        val matrix = android.graphics.Matrix()
+        val scale = size.toFloat() / minOf(src.width, src.height)
+        matrix.setScale(scale, scale)
+        shader.setLocalMatrix(matrix)
+        paint.shader = shader
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f - 5f, paint)
+        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(0xFF, 0xC4, 0x6B); style = Paint.Style.STROKE; strokeWidth = 7f
+        }
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f - 5f, ring)
+        return out
+    }
+
+    private data class EventInfo(val event: WidgetEvent, val next: LocalDate, val days: Long, val progress: Int)
+
+    private fun eventInfos(events: List<WidgetEvent>, today: LocalDate): List<EventInfo> {
+        return events.map { e ->
+            var next = try {
+                LocalDate.of(today.year, e.month, e.day)
+            } catch (ex: Exception) {
+                LocalDate.of(today.year, e.month, 28)
+            }
+            if (next.isBefore(today)) next = next.plusYears(1)
+            val prev = next.minusYears(1)
+            val total = ChronoUnit.DAYS.between(prev, next).coerceAtLeast(1)
+            val elapsed = ChronoUnit.DAYS.between(prev, today)
+            EventInfo(e, next, ChronoUnit.DAYS.between(today, next), (elapsed * 1000 / total).toInt().coerceIn(0, 1000))
+        }.sortedBy { it.days }
+    }
+
+    private fun qrContent(p: Prefs): String {
+        return if (p.qrMode == "vietqr" && p.bankBin.isNotBlank() && p.accountNo.isNotBlank()) {
+            VietQR.buildPayload(p.bankBin, p.accountNo.filter { it.isDigit() }, p.qrAmount, p.qrNote)
+        } else if (p.qrMode == "free" && p.qrFreeText.isNotBlank()) {
+            p.qrFreeText.trim()
+        } else {
+            "https://giang.pro.vn"
+        }
+    }
+
+    fun buildViews(context: Context, compact: Boolean): RemoteViews {
+        val p = Prefs(context)
+        val views = RemoteViews(
+            context.packageName,
+            if (compact) R.layout.widget_compact else R.layout.widget_full
+        )
+
+        val textRgb = Prefs.TEXT_COLORS[p.textColorIdx.coerceIn(0, 3)]
+        val bgRgb = Prefs.BG_COLORS[p.bgColorIdx.coerceIn(0, 3)]
+        val bgAlpha = ((100 - p.transparency.coerceIn(0, 90)) * 255 / 100)
+        val primary = argb(255, textRgb)
+        val secondary = argb(195, textRgb)
+        val muted = argb(155, textRgb)
+
+        views.setImageViewBitmap(
+            R.id.widgetBg,
+            roundedBitmap(
+                if (compact) 880 else 880, if (compact) 440 else 620, 72f,
+                argb(bgAlpha, bgRgb), argb(56, textRgb)
+            )
+        )
+
+        val now = LocalDate.now()
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val lunar = Lunar.solarToLunar(now.dayOfMonth, now.monthValue, now.year)
+        val dateFmt = SimpleDateFormat("EEEE, dd 'tháng' MM, yyyy", Locale("vi", "VN"))
+        val dateStr = dateFmt.format(Date()).replaceFirstChar { it.uppercase() }
+        val lunarStr = "Âm lịch ${lunar.day}/${lunar.month}${if (lunar.leap) " nhuận" else ""} · ${Lunar.canChiYear(lunar.year)}"
+        val subStr = "Ngày ${Lunar.canChiDay(now.dayOfMonth, now.monthValue, now.year)} · giờ ${Lunar.hourChi(hour)}"
+
+        val infos = eventInfos(p.events(), now)
+        val w = p.weather
+
+        // ---- Phần tử chung ----
+        views.setTextColor(R.id.clockText, primary)
+        views.setViewVisibility(R.id.badgeImg, if (p.showLogo) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.qrGroup, if (p.showQr) View.VISIBLE else View.GONE)
+        if (p.showQr) {
+            views.setImageViewBitmap(R.id.qrImg, VietQR.qrBitmap(qrContent(p)))
+            views.setTextColor(R.id.qrCaption, primary)
+        }
+
+        if (compact) {
+            val line1 = StringBuilder()
+            if (p.showClock) {
+                val shortFmt = SimpleDateFormat("EEEE dd/MM", Locale("vi", "VN"))
+                line1.append(shortFmt.format(Date()).replaceFirstChar { it.uppercase() })
+            }
+            if (p.showLunar) {
+                if (line1.isNotEmpty()) line1.append(" · ")
+                line1.append("Âm ${lunar.day}/${lunar.month} ${Lunar.canChiYear(lunar.year)}")
+            }
+            views.setTextViewText(R.id.compactLine1, line1.toString())
+            views.setTextColor(R.id.compactLine1, primary)
+
+            val line2 = StringBuilder()
+            if (p.showWeather && w != null) {
+                line2.append("${w.tempNow}° ${Weather.codeText(w.code)}")
+            }
+            if (p.showEvents && infos.isNotEmpty()) {
+                if (line2.isNotEmpty()) line2.append(" · ")
+                val first = infos[0]
+                line2.append(
+                    if (first.days == 0L) "Hôm nay: ${first.event.name}!"
+                    else "${first.event.name} còn ${first.days} ngày"
+                )
+            }
+            views.setTextViewText(R.id.compactLine2, line2.toString())
+            views.setTextColor(R.id.compactLine2, secondary)
+        } else {
+            // ---- Bản đầy đủ ----
+            views.setImageViewBitmap(R.id.avatarImg, circleAvatar(context))
+            views.setTextColor(R.id.nameText, primary)
+            views.setTextColor(R.id.roleText, secondary)
+
+            views.setViewVisibility(R.id.clockGroup, if (p.showClock) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.dateText, dateStr)
+            views.setTextColor(R.id.dateText, primary)
+
+            views.setViewVisibility(R.id.lunarGroup, if (p.showLunar) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.lunarPill, lunarStr)
+            views.setTextViewText(R.id.subText, subStr)
+            views.setTextColor(R.id.subText, secondary)
+
+            val cardBg = roundedBitmap(420, 170, 42f, argb(34, textRgb), 0)
+            views.setViewVisibility(R.id.weatherCard, if (p.showWeather) View.VISIBLE else View.GONE)
+            if (p.showWeather) {
+                views.setImageViewBitmap(R.id.weatherCardBg, cardBg)
+                if (w != null) {
+                    views.setImageViewResource(R.id.weatherIcon, Weather.iconRes(w.code, hour))
+                    views.setTextViewText(R.id.tempText, "${w.tempNow}°C")
+                    views.setTextViewText(R.id.weatherDesc, Weather.codeText(w.code))
+                    views.setTextViewText(R.id.weatherSub, "Đại Từ · Ẩm ${w.humidity}% · Mai ${w.tomorrowMin}–${w.tomorrowMax}°")
+                } else {
+                    views.setImageViewResource(R.id.weatherIcon, Weather.iconRes(0, hour))
+                    views.setTextViewText(R.id.tempText, "--°C")
+                    views.setTextViewText(R.id.weatherDesc, "Thời tiết")
+                    views.setTextViewText(R.id.weatherSub, "Đại Từ · đang tải…")
+                }
+                views.setTextColor(R.id.tempText, primary)
+                views.setTextColor(R.id.weatherDesc, primary)
+                views.setTextColor(R.id.weatherSub, muted)
+            }
+
+            views.setViewVisibility(R.id.eventCard, if (p.showEvents) View.VISIBLE else View.GONE)
+            if (p.showEvents && infos.isNotEmpty()) {
+                views.setImageViewBitmap(R.id.eventCardBg, cardBg)
+                val first = infos[0]
+                views.setTextViewText(
+                    R.id.eventText,
+                    if (first.days == 0L) "Hôm nay · ${first.event.name}!"
+                    else "${first.event.name} · còn ${first.days} ngày"
+                )
+                views.setTextColor(R.id.eventText, primary)
+                views.setProgressBar(R.id.eventProgress, 1000, first.progress, false)
+                views.setTextViewText(
+                    R.id.eventSub,
+                    if (infos.size > 1) {
+                        val second = infos[1]
+                        if (second.days == 0L) "Hôm nay · ${second.event.name}"
+                        else "${second.event.name} · còn ${second.days} ngày"
+                    } else {
+                        "Ngày ${"%02d".format(first.next.dayOfMonth)}/${"%02d".format(first.next.monthValue)} hằng năm"
+                    }
+                )
+                views.setTextColor(R.id.eventSub, muted)
+            }
+
+            views.setTextViewText(
+                R.id.qrName,
+                if (p.accountName.isNotBlank()) VietQR.sanitize(p.accountName, 25) else "HOANG VAN GIANG"
+            )
+            views.setTextColor(R.id.qrName, muted)
+
+            views.setViewVisibility(R.id.footerRow, if (p.showLogo) View.VISIBLE else View.GONE)
+            views.setTextColor(R.id.footerText, secondary)
+        }
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pending = PendingIntent.getActivity(
+            context, if (compact) 2 else 1, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        views.setOnClickPendingIntent(R.id.widgetBg, pending)
+        views.setOnClickPendingIntent(R.id.widgetRoot, pending)
+        return views
+    }
+
+    fun updateAll(context: Context, manager: AppWidgetManager, providerClass: Class<*>, compact: Boolean) {
+        val ids = manager.getAppWidgetIds(ComponentName(context, providerClass))
+        val views = buildViews(context, compact)
+        for (id in ids) manager.updateAppWidget(id, views)
+    }
+
+    /** Cập nhật mọi widget của cả 2 loại — dùng từ app cài đặt. */
+    fun refreshAll(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        updateAll(context, manager, WidgetFullProvider::class.java, false)
+        updateAll(context, manager, WidgetCompactProvider::class.java, true)
+    }
+}
