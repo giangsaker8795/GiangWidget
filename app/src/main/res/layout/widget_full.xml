@@ -483,6 +483,7 @@
             android:orientation="horizontal">
 
             <ImageView
+                android:id="@+id/footerDot"
                 android:layout_width="10dp"
                 android:layout_height="10dp"
                 android:contentDescription="@null"

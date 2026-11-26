@@ -833,11 +833,19 @@ private fun WidgetPreview(
                     }
                 }
                 if (showLogo) {
-                    Text(
-                        "● Blog Giang.Pro.VN — kỹ thuật làm bánh mì, bài mới mỗi ngày",
-                        color = textColor.copy(alpha = 0.8f), fontSize = 9.5.sp,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
+                    val dotColor = when {
+                        blogStats == null -> Color(0xFFF08A24)
+                        System.currentTimeMillis() - blogStats.fetchedAt < 40 * 60 * 1000L -> Color(0xFF3E9B4F)
+                        else -> Color(0xFFD64541)
+                    }
+                    Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("●", color = dotColor, fontSize = 9.5.sp)
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            "Blog Giang.Pro.VN — kỹ thuật làm bánh mì, bài mới mỗi ngày",
+                            color = textColor.copy(alpha = 0.8f), fontSize = 9.5.sp
+                        )
+                    }
                 }
             }
         }

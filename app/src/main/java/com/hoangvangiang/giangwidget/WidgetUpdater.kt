@@ -118,7 +118,7 @@ object WidgetUpdater {
         val density = context.resources.displayMetrics.density
         val textScale = p.textScalePct.coerceIn(80, 140) / 100f
         // fillScale (v1.2.1): ô widget cao hơn nội dung -> phóng nội dung lên cho đầy khung.
-        val fill = if (compact) 1f else fillScale.coerceIn(1f, 1.35f)
+        val fill = if (compact) 1f else fillScale.coerceIn(0.75f, 1.35f)
         fun ts(id: Int, baseSp: Float) {
             views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, baseSp * textScale * fill)
         }
@@ -341,6 +341,14 @@ object WidgetUpdater {
 
             views.setViewVisibility(R.id.footerRow, if (p.showLogo) View.VISIBLE else View.GONE)
             views.setTextColor(R.id.footerText, secondary)
+            // Chấm chân trang = tình trạng blog: xanh = đang chạy, đỏ = mất kết nối lâu, cam = chưa có dữ liệu.
+            val bsNow = p.blogStats
+            val dotRes = when {
+                p.blogToken.isBlank() || bsNow == null -> R.drawable.dot_orange
+                System.currentTimeMillis() - bsNow.fetchedAt < 40 * 60 * 1000L -> R.drawable.dot_green
+                else -> R.drawable.dot_red
+            }
+            views.setImageViewResource(R.id.footerDot, dotRes)
         }
 
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -365,7 +373,7 @@ object WidgetUpdater {
                 } catch (e: Exception) {
                     0
                 }
-                if (maxH > 0) (maxH / 290f).coerceIn(1f, 1.35f) else 1f
+                if (maxH > 0) (maxH / 330f).coerceIn(0.75f, 1.35f) else 1f
             }
             manager.updateAppWidget(id, buildViews(context, compact, fill))
         }
