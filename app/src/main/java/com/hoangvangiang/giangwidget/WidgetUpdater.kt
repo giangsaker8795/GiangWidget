@@ -11,6 +11,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import java.text.SimpleDateFormat
@@ -101,10 +103,21 @@ object WidgetUpdater {
         val secondary = argb(195, textRgb)
         val muted = argb(155, textRgb)
 
+        // ---- Kích thước & khung (v1.1) ----
+        val density = context.resources.displayMetrics.density
+        val textScale = p.textScalePct.coerceIn(80, 140) / 100f
+        fun ts(id: Int, baseSp: Float) {
+            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, baseSp * textScale)
+        }
+        val padPx = (p.padDp.coerceIn(4, 24) * density).toInt()
+        views.setViewPadding(R.id.contentRoot, padPx, padPx, padPx, padPx)
+        // Bitmap nền 880px bề ngang ~ 300dp -> ~2.93 px/dp
+        val cornerPx = p.cornerDp.coerceIn(8, 48) * 2.93f
+
         views.setImageViewBitmap(
             R.id.widgetBg,
             roundedBitmap(
-                if (compact) 880 else 880, if (compact) 440 else 620, 72f,
+                880, if (compact) 440 else 620, cornerPx,
                 argb(bgAlpha, bgRgb), argb(56, textRgb)
             )
         )
@@ -127,9 +140,20 @@ object WidgetUpdater {
         if (p.showQr) {
             views.setImageViewBitmap(R.id.qrImg, VietQR.qrBitmap(qrContent(p)))
             views.setTextColor(R.id.qrCaption, primary)
+            // Cỡ QR theo % (API 31+ mới có setViewLayoutWidth/Height)
+            if (Build.VERSION.SDK_INT >= 31) {
+                val baseDp = if (compact) 58f else 84f
+                val qrDp = baseDp * p.qrScalePct.coerceIn(70, 150) / 100f
+                views.setViewLayoutWidth(R.id.qrImg, qrDp, TypedValue.COMPLEX_UNIT_DIP)
+                views.setViewLayoutHeight(R.id.qrImg, qrDp, TypedValue.COMPLEX_UNIT_DIP)
+            }
         }
 
         if (compact) {
+            ts(R.id.clockText, 26f)
+            ts(R.id.compactLine1, 10.5f)
+            ts(R.id.compactLine2, 10f)
+            ts(R.id.qrCaption, 8.5f)
             val line1 = StringBuilder()
             if (p.showClock) {
                 val shortFmt = SimpleDateFormat("EEEE dd/MM", Locale("vi", "VN"))
@@ -161,6 +185,22 @@ object WidgetUpdater {
             views.setImageViewBitmap(R.id.avatarImg, circleAvatar(context))
             views.setTextColor(R.id.nameText, primary)
             views.setTextColor(R.id.roleText, secondary)
+            ts(R.id.nameText, 12.5f)
+            ts(R.id.roleText, 10f)
+            ts(R.id.clockText, 34f)
+            ts(R.id.dateText, 11.5f)
+            ts(R.id.lunarPill, 11f)
+            ts(R.id.subText, 10.5f)
+            ts(R.id.qrCaption, 10f)
+            ts(R.id.qrName, 7.5f)
+            ts(R.id.tempText, 15f)
+            ts(R.id.weatherDesc, 10.5f)
+            ts(R.id.weatherSub, 9.5f)
+            ts(R.id.eventText, 11.5f)
+            ts(R.id.eventSub, 9.5f)
+            ts(R.id.footerText, 10f)
+
+            views.setViewVisibility(R.id.stretchSpacer, if (p.stretch) View.VISIBLE else View.GONE)
 
             views.setViewVisibility(R.id.clockGroup, if (p.showClock) View.VISIBLE else View.GONE)
             views.setTextViewText(R.id.dateText, dateStr)
@@ -171,7 +211,7 @@ object WidgetUpdater {
             views.setTextViewText(R.id.subText, subStr)
             views.setTextColor(R.id.subText, secondary)
 
-            val cardBg = roundedBitmap(420, 170, 42f, argb(34, textRgb), 0)
+            val cardBg = roundedBitmap(420, 170, cornerPx * 0.55f, argb(34, textRgb), 0)
             views.setViewVisibility(R.id.weatherCard, if (p.showWeather) View.VISIBLE else View.GONE)
             if (p.showWeather) {
                 views.setImageViewBitmap(R.id.weatherCardBg, cardBg)

@@ -32,15 +32,19 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material.icons.filled.Opacity
+import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Visibility
@@ -126,6 +130,11 @@ private fun AppScreen() {
     var transparency by remember { mutableFloatStateOf(prefs.transparency.toFloat()) }
     var bgIdx by remember { mutableIntStateOf(prefs.bgColorIdx) }
     var textIdx by remember { mutableIntStateOf(prefs.textColorIdx) }
+    var textScale by remember { mutableFloatStateOf(prefs.textScalePct.toFloat()) }
+    var qrScale by remember { mutableFloatStateOf(prefs.qrScalePct.toFloat()) }
+    var padVal by remember { mutableFloatStateOf(prefs.padDp.toFloat()) }
+    var cornerVal by remember { mutableFloatStateOf(prefs.cornerDp.toFloat()) }
+    var stretch by remember { mutableStateOf(prefs.stretch) }
     var qrMode by remember { mutableStateOf(prefs.qrMode) }
     var bankBin by remember { mutableStateOf(prefs.bankBin) }
     var accountNo by remember { mutableStateOf(prefs.accountNo) }
@@ -183,7 +192,9 @@ private fun AppScreen() {
                 transparency = transparency, bgIdx = bgIdx, textIdx = textIdx,
                 qrMode = qrMode, bankBin = bankBin, accountNo = accountNo,
                 accountName = accountName, qrAmount = qrAmount, qrNote = qrNote,
-                qrFreeText = qrFreeText, events = events, weather = prefs.weather
+                qrFreeText = qrFreeText, events = events, weather = prefs.weather,
+                textScalePct = textScale, qrScalePct = qrScale,
+                padDp = padVal.toInt(), cornerDp = cornerVal.toInt(), stretch = stretch
             )
 
             // ---- Mục hiển thị ----
@@ -226,6 +237,51 @@ private fun AppScreen() {
                 ColorRow("Màu nền", Prefs.BG_COLORS, bgIdx) { bgIdx = it; prefs.bgColorIdx = it; refresh() }
                 Spacer(Modifier.height(8.dp))
                 ColorRow("Màu chữ", Prefs.TEXT_COLORS, textIdx) { textIdx = it; prefs.textColorIdx = it; refresh() }
+            }
+
+            // ---- Kích thước & khung ----
+            Spacer(Modifier.height(14.dp))
+            SectionTitle(Icons.Filled.CropSquare, "KÍCH THƯỚC & KHUNG")
+            Spacer(Modifier.height(6.dp))
+            SectionCard {
+                SliderRow(Icons.Filled.FormatSize, "Cỡ chữ", textScale, 80f..140f, 11, "%") {
+                    textScale = it
+                }
+                Slider(
+                    value = textScale, onValueChange = { textScale = it },
+                    onValueChangeFinished = { prefs.textScalePct = textScale.toInt(); refresh() },
+                    valueRange = 80f..140f, steps = 11,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.QrCode2, "Cỡ mã QR", qrScale, 70f..150f, 15, "%") {
+                    qrScale = it
+                }
+                Slider(
+                    value = qrScale, onValueChange = { qrScale = it },
+                    onValueChangeFinished = { prefs.qrScalePct = qrScale.toInt(); refresh() },
+                    valueRange = 70f..150f, steps = 15,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.CropSquare, "Đệm viền (khoảng trống trong)", padVal, 4f..24f, 19, "") {
+                    padVal = it
+                }
+                Slider(
+                    value = padVal, onValueChange = { padVal = it },
+                    onValueChangeFinished = { prefs.padDp = padVal.toInt(); refresh() },
+                    valueRange = 4f..24f, steps = 19,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.RoundedCorner, "Độ cong góc widget", cornerVal, 8f..48f, 19, "") {
+                    cornerVal = it
+                }
+                Slider(
+                    value = cornerVal, onValueChange = { cornerVal = it },
+                    onValueChangeFinished = { prefs.cornerDp = cornerVal.toInt(); refresh() },
+                    valueRange = 8f..48f, steps = 19,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                DividerSoft()
+                SwitchRow(Icons.Filled.OpenInFull, "Giãn nội dung đầy chiều cao", stretch) { stretch = it; prefs.stretch = it; refresh() }
             }
 
             // ---- Mã QR ----
@@ -383,6 +439,16 @@ private fun SwitchRow(icon: ImageVector, label: String, checked: Boolean, onChan
 }
 
 @Composable
+private fun SliderRow(icon: ImageVector, label: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int, suffix: String, onChange: (Float) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+        Icon(icon, null, tint = Orange, modifier = Modifier.size(19.dp))
+        Spacer(Modifier.width(9.dp))
+        Text(label, fontSize = 13.5.sp, color = BrownText, modifier = Modifier.weight(1f))
+        Text("${value.toInt()}$suffix", fontSize = 13.sp, color = MutedText, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 private fun ColorRow(label: String, colors: IntArray, selected: Int, onPick: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = 13.sp, color = BrownText, modifier = Modifier.weight(1f))
@@ -480,8 +546,10 @@ private fun WidgetPreview(
     transparency: Float, bgIdx: Int, textIdx: Int,
     qrMode: String, bankBin: String, accountNo: String,
     accountName: String, qrAmount: String, qrNote: String,
-    qrFreeText: String, events: List<WidgetEvent>, weather: Weather.Data?
+    qrFreeText: String, events: List<WidgetEvent>, weather: Weather.Data?,
+    textScalePct: Float, qrScalePct: Float, padDp: Int, cornerDp: Int, stretch: Boolean
 ) {
+    val tsf = textScalePct / 100f
     var clock by remember { mutableStateOf("--:--") }
     LaunchedEffect(Unit) {
         while (true) {
@@ -517,12 +585,12 @@ private fun WidgetPreview(
             .padding(9.dp)
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            modifier = Modifier.fillMaxWidth().height(295.dp).clip(RoundedCornerShape(cornerDp.dp))
                 .background(Color(Prefs.BG_COLORS[bgIdx]).copy(alpha = (100f - transparency) / 100f))
-                .border(1.dp, textColor.copy(alpha = 0.25f), RoundedCornerShape(18.dp))
-                .padding(11.dp)
+                .border(1.dp, textColor.copy(alpha = 0.25f), RoundedCornerShape(cornerDp.dp))
+                .padding(padDp.dp)
         ) {
-            Column {
+            Column(modifier = Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
                         painter = painterResource(R.drawable.avatar), contentDescription = null,
@@ -531,7 +599,7 @@ private fun WidgetPreview(
                     )
                     Spacer(Modifier.width(7.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Hoàng Văn Giảng", color = textColor, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Hoàng Văn Giảng", color = textColor, fontSize = (12 * tsf).sp, fontWeight = FontWeight.ExtraBold)
                         Text("Thợ bánh mì · Đại Từ, Thái Nguyên", color = textColor.copy(alpha = 0.75f), fontSize = 9.5.sp)
                     }
                     if (showLogo) {
@@ -542,8 +610,8 @@ private fun WidgetPreview(
                 Row {
                     Column(modifier = Modifier.weight(1f)) {
                         if (showClock) {
-                            Text(clock, color = textColor, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(dateStr, color = textColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(clock, color = textColor, fontSize = (32 * tsf).sp, fontWeight = FontWeight.ExtraBold)
+                            Text(dateStr, color = textColor, fontSize = (11 * tsf).sp, fontWeight = FontWeight.Bold)
                         }
                         if (showLunar) {
                             Spacer(Modifier.height(5.dp))
@@ -554,12 +622,12 @@ private fun WidgetPreview(
                             ) {
                                 Text(
                                     "Âm lịch ${lunar.day}/${lunar.month}${if (lunar.leap) " nhuận" else ""} · ${Lunar.canChiYear(lunar.year)}",
-                                    color = Color(0xFF2A1A05), fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold
+                                    color = Color(0xFF2A1A05), fontSize = (10.5 * tsf).sp, fontWeight = FontWeight.ExtraBold
                                 )
                             }
                             Text(
                                 "Ngày ${Lunar.canChiDay(today.dayOfMonth, today.monthValue, today.year)} · giờ ${Lunar.hourChi(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))}",
-                                color = textColor.copy(alpha = 0.78f), fontSize = 10.sp,
+                                color = textColor.copy(alpha = 0.78f), fontSize = (10 * tsf).sp,
                                 modifier = Modifier.padding(top = 3.dp)
                             )
                         }
@@ -569,15 +637,18 @@ private fun WidgetPreview(
                             Box(
                                 modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(Color.White).padding(5.dp)
                             ) {
-                                Image(bitmap = qrImage, contentDescription = "QR xem trước", modifier = Modifier.size(72.dp))
+                                Image(bitmap = qrImage, contentDescription = "QR xem trước", modifier = Modifier.size((72 * qrScalePct / 100).dp))
                             }
-                            Text("Chuyển tiền", color = textColor, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
+                            Text("Chuyển tiền", color = textColor, fontSize = (9.5 * tsf).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
                             Text(
                                 if (accountName.isNotBlank()) VietQR.sanitize(accountName, 25) else "HOANG VAN GIANG",
                                 color = textColor.copy(alpha = 0.65f), fontSize = 7.5.sp
                             )
                         }
                     }
+                }
+                if (stretch) {
+                    Spacer(Modifier.weight(1f))
                 }
                 if (showWeather || showEvents) {
                     Spacer(Modifier.height(8.dp))
@@ -590,7 +661,7 @@ private fun WidgetPreview(
                                 Column {
                                     Text(
                                         if (weather != null) "${weather.tempNow}°C · ${Weather.codeText(weather.code)}" else "18°C · Trời quang",
-                                        color = textColor, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold
+                                        color = textColor, fontSize = (12 * tsf).sp, fontWeight = FontWeight.ExtraBold
                                     )
                                     Text(
                                         if (weather != null) "Đại Từ · Ẩm ${weather.humidity}% · Mai ${weather.tomorrowMin}–${weather.tomorrowMax}°" else "Đại Từ · số mẫu trong bản xem trước",
@@ -607,7 +678,7 @@ private fun WidgetPreview(
                                 Column {
                                     Text(
                                         nearest?.let { (e, d) -> if (d == 0L) "Hôm nay · ${e.name}!" else "${e.name} · còn $d ngày" } ?: "Chưa có sự kiện",
-                                        color = textColor, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold
+                                        color = textColor, fontSize = (11 * tsf).sp, fontWeight = FontWeight.ExtraBold
                                     )
                                     Text("Đếm ngược theo năm", color = textColor.copy(alpha = 0.7f), fontSize = 9.sp)
                                 }

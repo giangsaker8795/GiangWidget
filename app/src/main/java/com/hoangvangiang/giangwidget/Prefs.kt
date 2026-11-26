@@ -33,6 +33,28 @@ class Prefs(context: Context) {
     var transparency: Int
         get() = sp.getInt("transparency", 55)
         set(v) = sp.edit().putInt("transparency", v).apply()
+
+    // ---- Kích thước & khung (v1.1) ----
+    /** Cỡ chữ: 80–140 (%). */
+    var textScalePct: Int
+        get() = sp.getInt("textScalePct", 120)
+        set(v) = sp.edit().putInt("textScalePct", v).apply()
+    /** Cỡ mã QR: 70–150 (%). */
+    var qrScalePct: Int
+        get() = sp.getInt("qrScalePct", 125)
+        set(v) = sp.edit().putInt("qrScalePct", v).apply()
+    /** Đệm viền trong: 4–24 dp. */
+    var padDp: Int
+        get() = sp.getInt("padDp", 10)
+        set(v) = sp.edit().putInt("padDp", v).apply()
+    /** Độ cong góc widget: 8–48 dp. */
+    var cornerDp: Int
+        get() = sp.getInt("cornerDp", 30)
+        set(v) = sp.edit().putInt("cornerDp", v).apply()
+    /** Giãn nội dung đầy chiều cao widget. */
+    var stretch: Boolean
+        get() = sp.getBoolean("stretch", true)
+        set(v) = sp.edit().putBoolean("stretch", v).apply()
     var bgColorIdx: Int
         get() = sp.getInt("bgColorIdx", 0)
         set(v) = sp.edit().putInt("bgColorIdx", v).apply()
