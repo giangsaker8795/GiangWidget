@@ -126,4 +126,35 @@ object Lunar {
 
     /** Chi của giờ hiện tại (0–23h). Giờ Tý bắt đầu từ 23h. */
     fun hourChi(hour: Int): String = CHI[((hour + 1) / 2) % 12]
+
+    /** Chỉ số chi của ngày (0 = Tý … 11 = Hợi). */
+    fun dayChiIndex(dd: Int, mm: Int, yy: Int): Int = (jdFromDate(dd, mm, yy) + 1) % 12
+
+    /**
+     * Giờ hoàng đạo theo chi ngày (phép Thanh Long): sao Thanh Long khởi tại giờ tùy cặp chi ngày,
+     * các sao tốt là Thanh Long, Minh Đường, Kim Quỹ, Thiên Đức, Ngọc Đường, Tư Mệnh
+     * (độ lệch 0, 1, 4, 5, 7, 10 từ giờ khởi). Trả tên chi giờ tốt theo thứ tự từ Tý.
+     */
+    fun hoangDaoHours(dayChiIdx: Int): List<String> {
+        val start = when (dayChiIdx) {
+            0, 6 -> 8    // Tý, Ngọ -> Thân
+            1, 7 -> 10   // Sửu, Mùi -> Tuất
+            2, 8 -> 0    // Dần, Thân -> Tý
+            3, 9 -> 2    // Mão, Dậu -> Dần
+            4, 10 -> 4   // Thìn, Tuất -> Thìn
+            else -> 6    // Tỵ, Hợi -> Ngọ
+        }
+        val good = setOf(0, 1, 4, 5, 7, 10)
+        return (0..11).filter { (it - start + 12) % 12 in good }.map { CHI[it] }
+    }
+
+    /** Ngày dương sắp tới có ngày âm bằng target (1 = mùng 1, 15 = rằm) + tháng âm của nó. */
+    fun nextLunarDay(today: java.time.LocalDate, target: Int): Pair<java.time.LocalDate, Int> {
+        for (i in 0..40) {
+            val d = today.plusDays(i.toLong())
+            val l = solarToLunar(d.dayOfMonth, d.monthValue, d.year)
+            if (l.day == target) return d to l.month
+        }
+        return today to 0
+    }
 }

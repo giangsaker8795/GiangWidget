@@ -47,6 +47,10 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -125,6 +129,9 @@ private fun AppScreen() {
     var showLunar by remember { mutableStateOf(prefs.showLunar) }
     var showWeather by remember { mutableStateOf(prefs.showWeather) }
     var showEvents by remember { mutableStateOf(prefs.showEvents) }
+    var rightMode by remember { mutableIntStateOf(prefs.rightCardMode) }
+    var blogToken by remember { mutableStateOf(prefs.blogToken) }
+    var blogStats by remember { mutableStateOf(prefs.blogStats) }
     var showQr by remember { mutableStateOf(prefs.showQr) }
     var showLogo by remember { mutableStateOf(prefs.showLogo) }
     var transparency by remember { mutableFloatStateOf(prefs.transparency.toFloat()) }
@@ -194,7 +201,8 @@ private fun AppScreen() {
                 accountName = accountName, qrAmount = qrAmount, qrNote = qrNote,
                 qrFreeText = qrFreeText, events = events, weather = prefs.weather,
                 textScalePct = textScale, qrScalePct = qrScale,
-                padDp = padVal.toInt(), cornerDp = cornerVal.toInt(), stretch = stretch
+                padDp = padVal.toInt(), cornerDp = cornerVal.toInt(), stretch = stretch,
+                rightMode = rightMode, blogStats = blogStats
             )
 
             // ---- Mục hiển thị ----
@@ -237,6 +245,52 @@ private fun AppScreen() {
                 ColorRow("Màu nền", Prefs.BG_COLORS, bgIdx) { bgIdx = it; prefs.bgColorIdx = it; refresh() }
                 Spacer(Modifier.height(8.dp))
                 ColorRow("Màu chữ", Prefs.TEXT_COLORS, textIdx) { textIdx = it; prefs.textColorIdx = it; refresh() }
+            }
+
+            // ---- Thẻ thông tin góc phải (v1.2) ----
+            SectionCard(Icons.Filled.Apps, "THẺ THÔNG TIN GÓC PHẢI") {
+                listOf(
+                    Triple(0, Icons.Filled.Schedule, "Giờ hoàng đạo hôm nay"),
+                    Triple(1, Icons.Filled.DarkMode, "Rằm & Mùng 1 sắp tới"),
+                    Triple(2, Icons.Filled.Storage, "Blog & VPS (số liệu trực tiếp)")
+                ).forEach { (mode, icon, label) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = rightMode == mode, onClick = {
+                            rightMode = mode; prefs.rightCardMode = mode; refresh()
+                        })
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(8.dp))
+                        Text(label, fontSize = 14.sp)
+                    }
+                }
+                if (rightMode == 2) {
+                    OutlinedTextField(
+                        value = blogToken,
+                        onValueChange = { blogToken = it; prefs.blogToken = it },
+                        label = { Text("Mã bí mật trang /app") },
+                        leadingIcon = { Icon(Icons.Filled.Storage, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "Mã này chỉ lưu trong máy của bro, không đưa lên mạng. Đây là mã bí mật của trang giang.pro.vn/app — nếu không nhớ, hỏi Dash.",
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedButton(onClick = {
+                        kotlin.concurrent.thread {
+                            val fresh = BlogStats.fetch(prefs.blogToken)
+                            if (fresh != null) {
+                                prefs.blogStats = fresh
+                                blogStats = fresh
+                            }
+                            refresh()
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Tải số liệu blog ngay")
+                    }
+                }
             }
 
             // ---- Kích thước & khung ----
@@ -547,7 +601,8 @@ private fun WidgetPreview(
     qrMode: String, bankBin: String, accountNo: String,
     accountName: String, qrAmount: String, qrNote: String,
     qrFreeText: String, events: List<WidgetEvent>, weather: Weather.Data?,
-    textScalePct: Float, qrScalePct: Float, padDp: Int, cornerDp: Int, stretch: Boolean
+    textScalePct: Float, qrScalePct: Float, padDp: Int, cornerDp: Int, stretch: Boolean,
+    rightMode: Int, blogStats: BlogStats.Data?
 ) {
     val tsf = textScalePct / 100f
     var clock by remember { mutableStateOf("--:--") }
@@ -571,12 +626,41 @@ private fun WidgetPreview(
         else "https://giang.pro.vn"
     }
     val qrImage = remember(qrContent) { VietQR.qrBitmap(qrContent, 320).asImageBitmap() }
-    val nearest = remember(events, today) {
+    val sortedInfos = remember(events, today) {
         events.map { e ->
             var next = try { LocalDate.of(today.year, e.month, e.day) } catch (ex: Exception) { LocalDate.of(today.year, e.month, 28) }
             if (next.isBefore(today)) next = next.plusYears(1)
-            e to java.time.temporal.ChronoUnit.DAYS.between(today, next)
-        }.minByOrNull { it.second }
+            Triple(e, java.time.temporal.ChronoUnit.DAYS.between(today, next), next)
+        }.sortedBy { it.second }.take(2)
+    }
+    val rightPreview = remember(today, rightMode, blogStats) {
+        when (rightMode) {
+            1 -> {
+                val (d1, m1) = Lunar.nextLunarDay(today, 1)
+                val (d15, m15) = Lunar.nextLunarDay(today, 15)
+                val days1 = java.time.temporal.ChronoUnit.DAYS.between(today, d1)
+                val days15 = java.time.temporal.ChronoUnit.DAYS.between(today, d15)
+                Triple(
+                    "NGÀY ÂM SẮP TỚI",
+                    if (days1 == 0L) "Hôm nay · Mùng 1 tháng $m1" else "Mùng 1 tháng $m1 · còn $days1 ngày",
+                    if (days15 == 0L) "Hôm nay · Rằm tháng $m15" else "Rằm tháng $m15 · còn $days15 ngày"
+                )
+            }
+            2 -> Triple(
+                "BLOG & VPS",
+                if (blogStats != null) "Hôm nay: ${blogStats.viewsToday} lượt xem · ${blogStats.visitorsToday} khách" else "Hôm nay: 128 lượt xem · 41 khách (mẫu)",
+                if (blogStats != null) "RAM ${blogStats.ramPct}% · Ổ đĩa ${blogStats.diskPct}% · Đang chạy" else "Nhập mã /app để xem số liệu thật"
+            )
+            else -> {
+                val good = Lunar.hoangDaoHours(Lunar.dayChiIndex(today.dayOfMonth, today.monthValue, today.year))
+                val curChi = Lunar.hourChi(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+                Triple(
+                    "GIỜ HOÀNG ĐẠO HÔM NAY",
+                    good.joinToString(" · "),
+                    if (curChi in good) "Đang giờ $curChi — giờ tốt" else "Đang giờ $curChi — giờ thường"
+                )
+            }
+        }
     }
 
     Box(
@@ -585,7 +669,7 @@ private fun WidgetPreview(
             .padding(9.dp)
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(295.dp).clip(RoundedCornerShape(cornerDp.dp))
+            modifier = Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(cornerDp.dp))
                 .background(Color(Prefs.BG_COLORS[bgIdx]).copy(alpha = (100f - transparency) / 100f))
                 .border(1.dp, textColor.copy(alpha = 0.25f), RoundedCornerShape(cornerDp.dp))
                 .padding(padDp.dp)
@@ -650,38 +734,96 @@ private fun WidgetPreview(
                 if (stretch) {
                     Spacer(Modifier.weight(1f))
                 }
-                if (showWeather || showEvents) {
+                if (showEvents && sortedInfos.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        if (showWeather) {
-                            Box(
-                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                                    .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
-                            ) {
-                                Column {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
+                    ) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Star, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color(0xFFE07B2A))
+                                Spacer(Modifier.width(5.dp))
+                                Text("SỰ KIỆN SẮP TỚI", color = textColor, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            sortedInfos.forEach { (e, d, next) ->
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 5.dp)) {
+                                    Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(11.dp), tint = Color(0xFFE07B2A))
+                                    Spacer(Modifier.width(5.dp))
                                     Text(
-                                        if (weather != null) "${weather.tempNow}°C · ${Weather.codeText(weather.code)}" else "18°C · Trời quang",
-                                        color = textColor, fontSize = (12 * tsf).sp, fontWeight = FontWeight.ExtraBold
+                                        "${e.name} · ${"%02d".format(next.dayOfMonth)}/${"%02d".format(next.monthValue)}",
+                                        color = textColor, fontSize = (10.5 * tsf).sp, fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f), maxLines = 1
                                     )
-                                    Text(
-                                        if (weather != null) "Đại Từ · Ẩm ${weather.humidity}% · Mai ${weather.tomorrowMin}–${weather.tomorrowMax}°" else "Đại Từ · số mẫu trong bản xem trước",
-                                        color = textColor.copy(alpha = 0.7f), fontSize = 9.sp
+                                    Text(if (d == 0L) "Hôm nay!" else "còn $d ngày", color = Color(0xFFB25F0E), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
+                                }
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(4.dp)
+                                        .clip(RoundedCornerShape(99.dp)).background(textColor.copy(alpha = 0.18f))
+                                ) {
+                                    val frac = (1f - (d.coerceAtMost(365) / 365f)).coerceIn(0.02f, 1f)
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(frac).height(4.dp)
+                                            .clip(RoundedCornerShape(99.dp))
+                                            .background(Brush.horizontalGradient(listOf(Color(0xFFF5B544), Color(0xFFE07B2A))))
                                     )
                                 }
                             }
                         }
-                        if (showEvents) {
-                            Box(
-                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                                    .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
-                            ) {
-                                Column {
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    if (showWeather) {
+                        Box(
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
+                        ) {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Filled.Cloud, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFFE07B2A))
+                                    Spacer(Modifier.width(5.dp))
                                     Text(
-                                        nearest?.let { (e, d) -> if (d == 0L) "Hôm nay · ${e.name}!" else "${e.name} · còn $d ngày" } ?: "Chưa có sự kiện",
-                                        color = textColor, fontSize = (11 * tsf).sp, fontWeight = FontWeight.ExtraBold
+                                        if (weather != null) "${weather.tempNow}°C · ${Weather.codeText(weather.code)}" else "18°C · Trời quang",
+                                        color = textColor, fontSize = (12 * tsf).sp, fontWeight = FontWeight.ExtraBold
                                     )
-                                    Text("Đếm ngược theo năm", color = textColor.copy(alpha = 0.7f), fontSize = 9.sp)
                                 }
+                                Text(
+                                    if (weather != null) "Đại Từ · Ẩm ${weather.humidity}% · Mai ${weather.tomorrowMin}–${weather.tomorrowMax}°" else "Đại Từ · số mẫu trong bản xem trước",
+                                    color = textColor.copy(alpha = 0.7f), fontSize = 9.sp,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                            .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
+                    ) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    when (rightMode) { 1 -> Icons.Filled.DarkMode; 2 -> Icons.Filled.Storage; else -> Icons.Filled.Schedule },
+                                    contentDescription = null, modifier = Modifier.size(12.dp), tint = Color(0xFFE07B2A)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(rightPreview.first, color = textColor, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                                Icon(
+                                    when (rightMode) { 1 -> Icons.Filled.CalendarMonth; 2 -> Icons.Filled.Visibility; else -> Icons.Filled.Star },
+                                    contentDescription = null, modifier = Modifier.size(11.dp), tint = Color(0xFFE07B2A)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(rightPreview.second, color = textColor, fontSize = (10.5 * tsf).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+                                Icon(
+                                    when (rightMode) { 1 -> Icons.Filled.CalendarMonth; 2 -> Icons.Filled.Memory; else -> Icons.Filled.Schedule },
+                                    contentDescription = null, modifier = Modifier.size(11.dp), tint = Color(0xFFE07B2A)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(rightPreview.third, color = textColor.copy(alpha = 0.7f), fontSize = 9.sp, maxLines = 1)
                             }
                         }
                     }

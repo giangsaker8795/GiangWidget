@@ -12,16 +12,30 @@ class WidgetFullProvider : AppWidgetProvider() {
     }
 
     private fun refreshWeatherIfStale(context: Context) {
-        val cached = Prefs(context).weather
-        if (cached != null && System.currentTimeMillis() - cached.fetchedAt < 25 * 60 * 1000L) return
+        val prefs = Prefs(context)
+        val wStale = prefs.weather.let { it == null || System.currentTimeMillis() - it.fetchedAt >= 25 * 60 * 1000L }
+        val bStale = prefs.blogToken.isNotBlank() &&
+            prefs.blogStats.let { it == null || System.currentTimeMillis() - it.fetchedAt >= 25 * 60 * 1000L }
+        if (!wStale && !bStale) return
         val result = goAsync()
         thread {
             try {
-                val fresh = Weather.fetch()
-                if (fresh != null) {
-                    Prefs(context).weather = fresh
-                    WidgetUpdater.refreshAll(context)
+                var changed = false
+                if (wStale) {
+                    val fresh = Weather.fetch()
+                    if (fresh != null) {
+                        Prefs(context).weather = fresh
+                        changed = true
+                    }
                 }
+                if (bStale) {
+                    val freshBlog = BlogStats.fetch(Prefs(context).blogToken)
+                    if (freshBlog != null) {
+                        Prefs(context).blogStats = freshBlog
+                        changed = true
+                    }
+                }
+                if (changed) WidgetUpdater.refreshAll(context)
             } finally {
                 result.finish()
             }

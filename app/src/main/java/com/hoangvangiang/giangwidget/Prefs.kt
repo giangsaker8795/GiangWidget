@@ -116,6 +116,43 @@ class Prefs(context: Context) {
         sp.edit().putString("eventsJson", arr.toString()).apply()
     }
 
+    // ---- Thẻ thông tin góc phải (v1.2): 0 = Giờ hoàng đạo, 1 = Rằm & Mùng 1, 2 = Blog & VPS ----
+    var rightCardMode: Int
+        get() = sp.getInt("rightCardMode", 0)
+        set(v) = sp.edit().putInt("rightCardMode", v).apply()
+
+    /** Mã bí mật của trang giang.pro.vn/app — chỉ lưu trong máy, không đưa lên mạng. */
+    var blogToken: String
+        get() = sp.getString("blogToken", "") ?: ""
+        set(v) = sp.edit().putString("blogToken", v).apply()
+
+    // ---- Cache số liệu blog ----
+    var blogStats: BlogStats.Data?
+        get() {
+            if (!sp.getBoolean("bHas", false)) return null
+            return BlogStats.Data(
+                viewsToday = sp.getInt("bViews", 0),
+                visitorsToday = sp.getInt("bVisitors", 0),
+                ramPct = sp.getInt("bRam", 0),
+                diskPct = sp.getInt("bDisk", 0),
+                fetchedAt = sp.getLong("bAt", 0L)
+            )
+        }
+        set(v) {
+            val e = sp.edit()
+            if (v == null) {
+                e.putBoolean("bHas", false)
+            } else {
+                e.putBoolean("bHas", true)
+                    .putInt("bViews", v.viewsToday)
+                    .putInt("bVisitors", v.visitorsToday)
+                    .putInt("bRam", v.ramPct)
+                    .putInt("bDisk", v.diskPct)
+                    .putLong("bAt", v.fetchedAt)
+            }
+            e.apply()
+        }
+
     // ---- Cache thời tiết ----
     var weather: Weather.Data?
         get() {

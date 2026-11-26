@@ -204,8 +204,14 @@ object WidgetUpdater {
             ts(R.id.tempText, 15f)
             ts(R.id.weatherDesc, 10.5f)
             ts(R.id.weatherSub, 9.5f)
-            ts(R.id.eventText, 11.5f)
-            ts(R.id.eventSub, 9.5f)
+            ts(R.id.eventsTitle, 10f)
+            ts(R.id.ev1Name, 11.5f)
+            ts(R.id.ev2Name, 11.5f)
+            ts(R.id.ev1Days, 11f)
+            ts(R.id.ev2Days, 11f)
+            ts(R.id.rightTitle, 10f)
+            ts(R.id.rightMain, 12f)
+            ts(R.id.rightSub, 10f)
             ts(R.id.footerText, 10f)
 
             views.setViewVisibility(R.id.stretchSpacer, if (p.stretch) View.VISIBLE else View.GONE)
@@ -239,28 +245,90 @@ object WidgetUpdater {
                 views.setTextColor(R.id.weatherSub, muted)
             }
 
-            views.setViewVisibility(R.id.eventCard, if (p.showEvents) View.VISIBLE else View.GONE)
+            // ---- Thẻ danh sách sự kiện (ở giữa) ----
+            views.setViewVisibility(R.id.eventsCard, if (p.showEvents && infos.isNotEmpty()) View.VISIBLE else View.GONE)
             if (p.showEvents && infos.isNotEmpty()) {
-                views.setImageViewBitmap(R.id.eventCardBg, cardBg)
+                views.setImageViewBitmap(R.id.eventsCardBg, roundedBitmap(860, 300, cornerPx * 0.55f, argb(34, textRgb), 0))
+                views.setTextColor(R.id.eventsTitle, primary)
                 val first = infos[0]
-                views.setTextViewText(
-                    R.id.eventText,
-                    if (first.days == 0L) "Hôm nay · ${first.event.name}!"
-                    else "${first.event.name} · còn ${first.days} ngày"
-                )
-                views.setTextColor(R.id.eventText, primary)
-                views.setProgressBar(R.id.eventProgress, 1000, first.progress, false)
-                views.setTextViewText(
-                    R.id.eventSub,
-                    if (infos.size > 1) {
-                        val second = infos[1]
-                        if (second.days == 0L) "Hôm nay · ${second.event.name}"
-                        else "${second.event.name} · còn ${second.days} ngày"
-                    } else {
-                        "Ngày ${"%02d".format(first.next.dayOfMonth)}/${"%02d".format(first.next.monthValue)} hằng năm"
+                views.setTextViewText(R.id.ev1Name, "${first.event.name} · ${"%02d".format(first.next.dayOfMonth)}/${"%02d".format(first.next.monthValue)}")
+                views.setTextViewText(R.id.ev1Days, if (first.days == 0L) "Hôm nay!" else "còn ${first.days} ngày")
+                views.setTextColor(R.id.ev1Name, primary)
+                views.setProgressBar(R.id.ev1Progress, 1000, first.progress, false)
+                if (infos.size > 1) {
+                    val second = infos[1]
+                    views.setViewVisibility(R.id.ev2Block, View.VISIBLE)
+                    views.setTextViewText(R.id.ev2Name, "${second.event.name} · ${"%02d".format(second.next.dayOfMonth)}/${"%02d".format(second.next.monthValue)}")
+                    views.setTextViewText(R.id.ev2Days, if (second.days == 0L) "Hôm nay!" else "còn ${second.days} ngày")
+                    views.setTextColor(R.id.ev2Name, primary)
+                    views.setProgressBar(R.id.ev2Progress, 1000, second.progress, false)
+                } else {
+                    views.setViewVisibility(R.id.ev2Block, View.GONE)
+                }
+            }
+
+            // ---- Thẻ thông tin góc phải (chọn trong app) ----
+            views.setImageViewBitmap(R.id.rightCardBg, cardBg)
+            views.setTextColor(R.id.rightTitle, primary)
+            views.setTextColor(R.id.rightMain, primary)
+            views.setTextColor(R.id.rightSub, muted)
+            when (p.rightCardMode) {
+                1 -> {
+                    // B — Rằm & Mùng 1
+                    views.setImageViewResource(R.id.rightIcon, R.drawable.ic_moon2)
+                    views.setImageViewResource(R.id.rightIcon2, R.drawable.ic_calendar)
+                    views.setImageViewResource(R.id.rightIcon3, R.drawable.ic_calendar)
+                    views.setTextViewText(R.id.rightTitle, "NGÀY ÂM SẮP TỚI")
+                    val (d1, m1) = Lunar.nextLunarDay(now, 1)
+                    val (d15, m15) = Lunar.nextLunarDay(now, 15)
+                    val days1 = ChronoUnit.DAYS.between(now, d1)
+                    val days15 = ChronoUnit.DAYS.between(now, d15)
+                    views.setTextViewText(
+                        R.id.rightMain,
+                        if (days1 == 0L) "Hôm nay · Mùng 1 tháng $m1" else "Mùng 1 tháng $m1 · còn $days1 ngày"
+                    )
+                    views.setTextViewText(
+                        R.id.rightSub,
+                        if (days15 == 0L) "Hôm nay · Rằm tháng $m15" else "Rằm tháng $m15 · còn $days15 ngày"
+                    )
+                }
+                2 -> {
+                    // C — Blog & VPS
+                    views.setImageViewResource(R.id.rightIcon, R.drawable.ic_server)
+                    views.setImageViewResource(R.id.rightIcon2, R.drawable.ic_eye)
+                    views.setImageViewResource(R.id.rightIcon3, R.drawable.ic_memory)
+                    views.setTextViewText(R.id.rightTitle, "BLOG & VPS")
+                    val bs = p.blogStats
+                    when {
+                        p.blogToken.isBlank() -> {
+                            views.setTextViewText(R.id.rightMain, "Chưa nhập mã /app")
+                            views.setTextViewText(R.id.rightSub, "Nhập mã trong app để xem số liệu")
+                        }
+                        bs == null -> {
+                            views.setTextViewText(R.id.rightMain, "Đang tải số liệu…")
+                            views.setTextViewText(R.id.rightSub, "Giang.Pro.VN")
+                        }
+                        else -> {
+                            views.setTextViewText(R.id.rightMain, "Hôm nay: ${bs.viewsToday} lượt xem · ${bs.visitorsToday} khách")
+                            views.setTextViewText(R.id.rightSub, "RAM ${bs.ramPct}% · Ổ đĩa ${bs.diskPct}% · Đang chạy")
+                        }
                     }
-                )
-                views.setTextColor(R.id.eventSub, muted)
+                }
+                else -> {
+                    // A — Giờ hoàng đạo
+                    views.setImageViewResource(R.id.rightIcon, R.drawable.ic_clock)
+                    views.setImageViewResource(R.id.rightIcon2, R.drawable.ic_star)
+                    views.setImageViewResource(R.id.rightIcon3, R.drawable.ic_clock)
+                    views.setTextViewText(R.id.rightTitle, "GIỜ HOÀNG ĐẠO HÔM NAY")
+                    val dayChiIdx = Lunar.dayChiIndex(now.dayOfMonth, now.monthValue, now.year)
+                    val goodHours = Lunar.hoangDaoHours(dayChiIdx)
+                    views.setTextViewText(R.id.rightMain, goodHours.joinToString(" · "))
+                    val curChi = Lunar.hourChi(hour)
+                    views.setTextViewText(
+                        R.id.rightSub,
+                        if (curChi in goodHours) "Đang giờ $curChi — giờ tốt" else "Đang giờ $curChi — giờ thường"
+                    )
+                }
             }
 
             views.setTextViewText(
