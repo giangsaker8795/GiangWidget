@@ -88,9 +88,9 @@ object WidgetUpdater {
         }
     }
 
-    fun buildViews(context: Context, compact: Boolean): RemoteViews {
+    fun buildViews(context: Context, compact: Boolean, fillScale: Float = 1f): RemoteViews {
         return try {
-            buildViewsInternal(context, compact)
+            buildViewsInternal(context, compact, fillScale)
         } catch (e: Exception) {
             // Dự phòng: trả layout mặc định thay vì để launcher báo "Không thể tải tiện ích".
             RemoteViews(
@@ -100,7 +100,7 @@ object WidgetUpdater {
         }
     }
 
-    private fun buildViewsInternal(context: Context, compact: Boolean): RemoteViews {
+    private fun buildViewsInternal(context: Context, compact: Boolean, fillScale: Float = 1f): RemoteViews {
         val p = Prefs(context)
         val views = RemoteViews(
             context.packageName,
@@ -117,10 +117,12 @@ object WidgetUpdater {
         // ---- Kích thước & khung (v1.1) ----
         val density = context.resources.displayMetrics.density
         val textScale = p.textScalePct.coerceIn(80, 140) / 100f
+        // fillScale (v1.2.1): ô widget cao hơn nội dung -> phóng nội dung lên cho đầy khung.
+        val fill = if (compact) 1f else fillScale.coerceIn(1f, 1.35f)
         fun ts(id: Int, baseSp: Float) {
-            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, baseSp * textScale)
+            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, baseSp * textScale * fill)
         }
-        val padPx = (p.padDp.coerceIn(4, 24) * density).toInt()
+        val padPx = (p.padDp.coerceIn(4, 24) * density * (1f + (fill - 1f) * 0.5f)).toInt()
         views.setViewPadding(R.id.contentRoot, padPx, padPx, padPx, padPx)
         // Bitmap nền 880px bề ngang ~ 300dp -> ~2.93 px/dp
         val cornerPx = p.cornerDp.coerceIn(8, 48) * 2.93f
@@ -152,7 +154,7 @@ object WidgetUpdater {
             // Cỡ QR điều khiển bằng kích thước bitmap (ImageView wrap_content tự ôm theo)
             // — tránh setViewLayoutWidth/Height (API 31+) vì một số launcher (HyperOS) từ chối áp dụng.
             val baseDp = if (compact) 58f else 84f
-            val qrPx = (baseDp * p.qrScalePct.coerceIn(70, 150) / 100f * density).toInt().coerceIn(140, 760)
+            val qrPx = (baseDp * p.qrScalePct.coerceIn(70, 150) / 100f * density * fill).toInt().coerceIn(140, 1000)
             views.setImageViewBitmap(R.id.qrImg, VietQR.qrBitmap(qrContent(p), qrPx))
             views.setTextColor(R.id.qrCaption, primary)
         }
@@ -309,7 +311,7 @@ object WidgetUpdater {
                             views.setTextViewText(R.id.rightSub, "Giang.Pro.VN")
                         }
                         else -> {
-                            views.setTextViewText(R.id.rightMain, "Hôm nay: ${bs.viewsToday} lượt xem · ${bs.visitorsToday} khách")
+                            views.setTextViewText(R.id.rightMain, "Hôm nay: ${bs.viewsToday} xem · ${bs.visitorsToday} khách")
                             views.setTextViewText(R.id.rightSub, "RAM ${bs.ramPct}% · Ổ đĩa ${bs.diskPct}% · Đang chạy")
                         }
                     }
@@ -355,8 +357,18 @@ object WidgetUpdater {
 
     fun updateAll(context: Context, manager: AppWidgetManager, providerClass: Class<*>, compact: Boolean) {
         val ids = manager.getAppWidgetIds(ComponentName(context, providerClass))
-        val views = buildViews(context, compact)
-        for (id in ids) manager.updateAppWidget(id, views)
+        for (id in ids) {
+            // Đọc chiều cao thật của ô widget để phóng nội dung cho đầy (v1.2.1).
+            val fill = if (compact) 1f else {
+                val maxH = try {
+                    manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+                } catch (e: Exception) {
+                    0
+                }
+                if (maxH > 0) (maxH / 290f).coerceIn(1f, 1.35f) else 1f
+            }
+            manager.updateAppWidget(id, buildViews(context, compact, fill))
+        }
     }
 
     /** Cập nhật mọi widget của cả 2 loại — dùng từ app cài đặt. */
