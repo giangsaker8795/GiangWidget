@@ -302,13 +302,13 @@ private fun AppScreen() {
             SectionTitle(Icons.Filled.CropSquare, "KÍCH THƯỚC & KHUNG")
             Spacer(Modifier.height(6.dp))
             SectionCard {
-                SliderRow(Icons.Filled.FormatSize, "Cỡ chữ", textScale, 80f..140f, 11, "%") {
+                SliderRow(Icons.Filled.FormatSize, "Cỡ chữ", textScale, 80f..200f, 23, "%") {
                     textScale = it
                 }
                 Slider(
                     value = textScale, onValueChange = { textScale = it },
                     onValueChangeFinished = { prefs.textScalePct = textScale.toInt(); refresh() },
-                    valueRange = 80f..140f, steps = 11,
+                    valueRange = 80f..200f, steps = 23,
                     colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
                 )
                 SliderRow(Icons.Filled.QrCode2, "Cỡ mã QR", qrScale, 70f..150f, 15, "%") {

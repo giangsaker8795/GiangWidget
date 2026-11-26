@@ -116,7 +116,7 @@ object WidgetUpdater {
 
         // ---- Kích thước & khung (v1.1) ----
         val density = context.resources.displayMetrics.density
-        val textScale = p.textScalePct.coerceIn(80, 140) / 100f
+        val textScale = p.textScalePct.coerceIn(80, 200) / 100f
         // fillScale (v1.2.1): ô widget cao hơn nội dung -> phóng nội dung lên cho đầy khung.
         val fill = if (compact) 1f else fillScale.coerceIn(0.75f, 1.35f)
         fun ts(id: Int, baseSp: Float) {
