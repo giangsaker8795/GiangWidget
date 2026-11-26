@@ -62,6 +62,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
@@ -248,7 +249,10 @@ private fun AppScreen() {
             }
 
             // ---- Thẻ thông tin góc phải (v1.2) ----
-            SectionCard(Icons.Filled.Apps, "THẺ THÔNG TIN GÓC PHẢI") {
+            Spacer(Modifier.height(14.dp))
+            SectionTitle(Icons.Filled.Apps, "THẺ THÔNG TIN GÓC PHẢI")
+            Spacer(Modifier.height(6.dp))
+            SectionCard {
                 listOf(
                     Triple(0, Icons.Filled.Schedule, "Giờ hoàng đạo hôm nay"),
                     Triple(1, Icons.Filled.DarkMode, "Rằm & Mùng 1 sắp tới"),
@@ -258,7 +262,7 @@ private fun AppScreen() {
                         RadioButton(selected = rightMode == mode, onClick = {
                             rightMode = mode; prefs.rightCardMode = mode; refresh()
                         })
-                        Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = Orange)
                         Spacer(Modifier.width(8.dp))
                         Text(label, fontSize = 14.sp)
                     }
@@ -274,7 +278,7 @@ private fun AppScreen() {
                     )
                     Text(
                         "Mã này chỉ lưu trong máy của bro, không đưa lên mạng. Đây là mã bí mật của trang giang.pro.vn/app — nếu không nhớ, hỏi Dash.",
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 12.sp, color = MutedText
                     )
                     OutlinedButton(onClick = {
                         kotlin.concurrent.thread {
