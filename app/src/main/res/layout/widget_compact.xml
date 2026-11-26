@@ -79,10 +79,6 @@
                 android:adjustViewBounds="true"
                 android:background="@drawable/qr_tile"
                 android:contentDescription="Mã QR chuyển tiền"
-                android:maxHeight="96dp"
-                android:maxWidth="96dp"
-                android:minHeight="40dp"
-                android:minWidth="40dp"
                 android:padding="4dp" />
 
             <TextView

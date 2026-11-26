@@ -140,10 +140,6 @@
                     android:adjustViewBounds="true"
                     android:background="@drawable/qr_tile"
                     android:contentDescription="Mã QR chuyển tiền"
-                    android:maxHeight="150dp"
-                    android:maxWidth="150dp"
-                    android:minHeight="52dp"
-                    android:minWidth="52dp"
                     android:padding="6dp" />
 
                 <TextView
@@ -164,7 +160,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <View
+        <FrameLayout
             android:id="@+id/stretchSpacer"
             android:layout_width="match_parent"
             android:layout_height="0dp"

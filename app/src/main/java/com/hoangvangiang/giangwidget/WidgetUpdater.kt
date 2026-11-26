@@ -89,6 +89,18 @@ object WidgetUpdater {
     }
 
     fun buildViews(context: Context, compact: Boolean): RemoteViews {
+        return try {
+            buildViewsInternal(context, compact)
+        } catch (e: Exception) {
+            // Dự phòng: trả layout mặc định thay vì để launcher báo "Không thể tải tiện ích".
+            RemoteViews(
+                context.packageName,
+                if (compact) R.layout.widget_compact else R.layout.widget_full
+            )
+        }
+    }
+
+    private fun buildViewsInternal(context: Context, compact: Boolean): RemoteViews {
         val p = Prefs(context)
         val views = RemoteViews(
             context.packageName,
