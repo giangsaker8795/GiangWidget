@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Widget của Giảng</string>
+    <string name="widget_full_desc">Widget Giảng — giờ, âm lịch, thời tiết, sự kiện, QR chuyển tiền</string>
+    <string name="widget_compact_desc">Widget Giảng gọn — giờ, âm lịch, thời tiết, sự kiện, QR</string>
 </resources>
