@@ -135,10 +135,15 @@
 
                 <ImageView
                     android:id="@+id/qrImg"
-                    android:layout_width="84dp"
-                    android:layout_height="84dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
                     android:background="@drawable/qr_tile"
                     android:contentDescription="Mã QR chuyển tiền"
+                    android:maxHeight="150dp"
+                    android:maxWidth="150dp"
+                    android:minHeight="52dp"
+                    android:minWidth="52dp"
                     android:padding="6dp" />
 
                 <TextView

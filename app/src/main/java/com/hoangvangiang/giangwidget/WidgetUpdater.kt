@@ -11,7 +11,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.os.Build
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -138,15 +137,12 @@ object WidgetUpdater {
         views.setViewVisibility(R.id.badgeImg, if (p.showLogo) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.qrGroup, if (p.showQr) View.VISIBLE else View.GONE)
         if (p.showQr) {
-            views.setImageViewBitmap(R.id.qrImg, VietQR.qrBitmap(qrContent(p)))
+            // Cỡ QR điều khiển bằng kích thước bitmap (ImageView wrap_content tự ôm theo)
+            // — tránh setViewLayoutWidth/Height (API 31+) vì một số launcher (HyperOS) từ chối áp dụng.
+            val baseDp = if (compact) 58f else 84f
+            val qrPx = (baseDp * p.qrScalePct.coerceIn(70, 150) / 100f * density).toInt().coerceIn(140, 760)
+            views.setImageViewBitmap(R.id.qrImg, VietQR.qrBitmap(qrContent(p), qrPx))
             views.setTextColor(R.id.qrCaption, primary)
-            // Cỡ QR theo % (API 31+ mới có setViewLayoutWidth/Height)
-            if (Build.VERSION.SDK_INT >= 31) {
-                val baseDp = if (compact) 58f else 84f
-                val qrDp = baseDp * p.qrScalePct.coerceIn(70, 150) / 100f
-                views.setViewLayoutWidth(R.id.qrImg, qrDp, TypedValue.COMPLEX_UNIT_DIP)
-                views.setViewLayoutHeight(R.id.qrImg, qrDp, TypedValue.COMPLEX_UNIT_DIP)
-            }
         }
 
         if (compact) {
