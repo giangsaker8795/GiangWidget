@@ -149,14 +149,30 @@ object WidgetUpdater {
         // ---- Phần tử chung ----
         views.setTextColor(R.id.clockText, primary)
         views.setViewVisibility(R.id.badgeImg, if (p.showLogo) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.qrGroup, if (p.showQr) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.qrGroup, if (p.showQr && (compact || !p.qrFloat)) View.VISIBLE else View.GONE)
         if (p.showQr) {
             // Cỡ QR điều khiển bằng kích thước bitmap (ImageView wrap_content tự ôm theo)
             // — tránh setViewLayoutWidth/Height (API 31+) vì một số launcher (HyperOS) từ chối áp dụng.
             val baseDp = if (compact) 58f else 84f
             val qrPx = (baseDp * p.qrScalePct.coerceIn(70, 150) / 100f * density * fill).toInt().coerceIn(140, 1000)
-            views.setImageViewBitmap(R.id.qrImg, VietQR.qrBitmap(qrContent(p), qrPx))
+            val qrBmp = VietQR.qrBitmap(qrContent(p), qrPx)
+            views.setImageViewBitmap(R.id.qrImg, qrBmp)
             views.setTextColor(R.id.qrCaption, primary)
+            if (!compact) {
+                // QR nổi (v1.3): lớp trên cùng, vị trí độc lập qua đệm của khung bao.
+                views.setViewVisibility(R.id.qrFloatWrap, if (p.qrFloat) View.VISIBLE else View.GONE)
+                if (p.qrFloat) {
+                    views.setImageViewBitmap(R.id.qrImgFloat, qrBmp)
+                    views.setTextColor(R.id.qrCaptionFloat, primary)
+                    views.setViewPadding(
+                        R.id.qrFloatWrap, 0,
+                        (p.qrOffY.coerceIn(0, 200) * density).toInt(),
+                        (p.qrOffX.coerceIn(0, 160) * density).toInt(), 0
+                    )
+                }
+            }
+        } else if (!compact) {
+            views.setViewVisibility(R.id.qrFloatWrap, View.GONE)
         }
 
         if (compact) {
@@ -203,6 +219,8 @@ object WidgetUpdater {
             ts(R.id.subText, 10.5f)
             ts(R.id.qrCaption, 10f)
             ts(R.id.qrName, 7.5f)
+            ts(R.id.qrCaptionFloat, 10f)
+            ts(R.id.qrNameFloat, 7.5f)
             ts(R.id.tempText, 15f)
             ts(R.id.weatherDesc, 10.5f)
             ts(R.id.weatherSub, 9.5f)
@@ -311,8 +329,8 @@ object WidgetUpdater {
                             views.setTextViewText(R.id.rightSub, "Giang.Pro.VN")
                         }
                         else -> {
-                            views.setTextViewText(R.id.rightMain, "Hôm nay: ${bs.viewsToday} xem · ${bs.visitorsToday} khách")
-                            views.setTextViewText(R.id.rightSub, "RAM ${bs.ramPct}% · Ổ đĩa ${bs.diskPct}% · Đang chạy")
+                            views.setTextViewText(R.id.rightMain, "${bs.viewsToday} lượt xem · ${bs.visitorsToday} khách")
+                            views.setTextViewText(R.id.rightSub, "RAM ${bs.ramPct}% · Đĩa ${bs.diskPct}% · Đang chạy")
                         }
                     }
                 }
@@ -333,11 +351,11 @@ object WidgetUpdater {
                 }
             }
 
-            views.setTextViewText(
-                R.id.qrName,
-                if (p.accountName.isNotBlank()) VietQR.sanitize(p.accountName, 25) else "HOANG VAN GIANG"
-            )
+            val qrNameText = if (p.accountName.isNotBlank()) VietQR.sanitize(p.accountName, 25) else "HOANG VAN GIANG"
+            views.setTextViewText(R.id.qrName, qrNameText)
             views.setTextColor(R.id.qrName, muted)
+            views.setTextViewText(R.id.qrNameFloat, qrNameText)
+            views.setTextColor(R.id.qrNameFloat, muted)
 
             views.setViewVisibility(R.id.footerRow, if (p.showLogo) View.VISIBLE else View.GONE)
             views.setTextColor(R.id.footerText, secondary)

@@ -48,7 +48,10 @@ import androidx.compose.material.icons.filled.RoundedCorner
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.South
+import androidx.compose.material.icons.filled.West
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
@@ -140,6 +143,9 @@ private fun AppScreen() {
     var textIdx by remember { mutableIntStateOf(prefs.textColorIdx) }
     var textScale by remember { mutableFloatStateOf(prefs.textScalePct.toFloat()) }
     var qrScale by remember { mutableFloatStateOf(prefs.qrScalePct.toFloat()) }
+    var qrFloat by remember { mutableStateOf(prefs.qrFloat) }
+    var qrOffY by remember { mutableFloatStateOf(prefs.qrOffY.toFloat()) }
+    var qrOffX by remember { mutableFloatStateOf(prefs.qrOffX.toFloat()) }
     var padVal by remember { mutableFloatStateOf(prefs.padDp.toFloat()) }
     var cornerVal by remember { mutableFloatStateOf(prefs.cornerDp.toFloat()) }
     var stretch by remember { mutableStateOf(prefs.stretch) }
@@ -203,7 +209,8 @@ private fun AppScreen() {
                 qrFreeText = qrFreeText, events = events, weather = prefs.weather,
                 textScalePct = textScale, qrScalePct = qrScale,
                 padDp = padVal.toInt(), cornerDp = cornerVal.toInt(), stretch = stretch,
-                rightMode = rightMode, blogStats = blogStats
+                rightMode = rightMode, blogStats = blogStats,
+                qrFloat = qrFloat, qrOffY = qrOffY.toInt(), qrOffX = qrOffX.toInt()
             )
 
             // ---- Mục hiển thị ----
@@ -347,6 +354,24 @@ private fun AppScreen() {
             SectionTitle(Icons.Filled.QrCode2, "MÃ QR CHUYỂN TIỀN")
             Spacer(Modifier.height(6.dp))
             SectionCard {
+                SwitchRow(Icons.Filled.Layers, "QR nổi tự do (lớp trên cùng)", qrFloat) { qrFloat = it; prefs.qrFloat = it; refresh() }
+                if (qrFloat) {
+                    SliderRow(Icons.Filled.South, "Dịch QR xuống", qrOffY, 0f..200f, 39, "") { qrOffY = it }
+                    Slider(
+                        value = qrOffY, onValueChange = { qrOffY = it },
+                        onValueChangeFinished = { prefs.qrOffY = qrOffY.toInt(); refresh() },
+                        valueRange = 0f..200f, steps = 39,
+                        colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                    )
+                    SliderRow(Icons.Filled.West, "Dịch QR vào trong", qrOffX, 0f..160f, 31, "") { qrOffX = it }
+                    Slider(
+                        value = qrOffX, onValueChange = { qrOffX = it },
+                        onValueChangeFinished = { prefs.qrOffX = qrOffX.toInt(); refresh() },
+                        valueRange = 0f..160f, steps = 31,
+                        colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                    )
+                }
+                DividerSoft()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = qrMode == "vietqr", onClick = { qrMode = "vietqr"; prefs.qrMode = "vietqr"; refresh() })
                     Text("VietQR từ tài khoản", fontSize = 13.5.sp, color = BrownText)
@@ -606,7 +631,8 @@ private fun WidgetPreview(
     accountName: String, qrAmount: String, qrNote: String,
     qrFreeText: String, events: List<WidgetEvent>, weather: Weather.Data?,
     textScalePct: Float, qrScalePct: Float, padDp: Int, cornerDp: Int, stretch: Boolean,
-    rightMode: Int, blogStats: BlogStats.Data?
+    rightMode: Int, blogStats: BlogStats.Data?,
+    qrFloat: Boolean, qrOffY: Int, qrOffX: Int
 ) {
     val tsf = textScalePct / 100f
     var clock by remember { mutableStateOf("--:--") }
@@ -720,7 +746,7 @@ private fun WidgetPreview(
                             )
                         }
                     }
-                    if (showQr) {
+                    if (showQr && !qrFloat) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Box(
                                 modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(Color.White).padding(5.dp)
@@ -847,6 +873,23 @@ private fun WidgetPreview(
                         )
                     }
                 }
+            }
+        }
+        if (showQr && qrFloat) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = (9 + qrOffY).dp, end = (9 + qrOffX).dp)
+            ) {
+                Box(
+                    modifier = Modifier.clip(RoundedCornerShape(11.dp)).background(Color.White).padding(5.dp)
+                ) {
+                    Image(bitmap = qrImage, contentDescription = "QR xem trước", modifier = Modifier.size((72 * qrScalePct / 100).dp))
+                }
+                Text("Chuyển tiền", color = textColor, fontSize = (9.5 * tsf).sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 3.dp))
+                Text(
+                    if (accountName.isNotBlank()) VietQR.sanitize(accountName, 25) else "HOANG VAN GIANG",
+                    color = textColor.copy(alpha = 0.65f), fontSize = 7.5.sp
+                )
             }
         }
     }

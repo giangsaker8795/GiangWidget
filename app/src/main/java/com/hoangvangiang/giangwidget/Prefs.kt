@@ -116,6 +116,21 @@ class Prefs(context: Context) {
         sp.edit().putString("eventsJson", arr.toString()).apply()
     }
 
+    // ---- QR nổi tự do (v1.3): lớp trên cùng, vị trí + kích thước độc lập ----
+    var qrFloat: Boolean
+        get() = sp.getBoolean("qrFloat", true)
+        set(v) = sp.edit().putBoolean("qrFloat", v).apply()
+
+    /** Dịch QR xuống (dp, từ mép trên). */
+    var qrOffY: Int
+        get() = sp.getInt("qrOffY", 0)
+        set(v) = sp.edit().putInt("qrOffY", v).apply()
+
+    /** Dịch QR vào trong (dp, từ mép phải). */
+    var qrOffX: Int
+        get() = sp.getInt("qrOffX", 0)
+        set(v) = sp.edit().putInt("qrOffX", v).apply()
+
     // ---- Thẻ thông tin góc phải (v1.2): 0 = Giờ hoàng đạo, 1 = Rằm & Mùng 1, 2 = Blog & VPS ----
     var rightCardMode: Int
         get() = sp.getInt("rightCardMode", 0)
