@@ -119,13 +119,26 @@ object WidgetUpdater {
         val textScale = p.textScalePct.coerceIn(80, 200) / 100f
         // fillScale (v1.2.1): ô widget cao hơn nội dung -> phóng nội dung lên cho đầy khung.
         val fill = if (compact) 1f else fillScale.coerceIn(0.75f, 1.35f)
-        fun ts(id: Int, baseSp: Float, f: Float = 1f) {
-            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, baseSp * textScale * fill * f)
+        fun ts(id: Int, baseSp: Float) {
+            views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, baseSp * textScale * fill)
         }
-        // Đệm trong của từng thẻ theo tỉ lệ kích thước thẻ (v1.4).
-        fun cardPad(id: Int, pct: Int) {
-            val cp = (9 * density * pct.coerceIn(80, 130) / 100f).toInt()
-            views.setViewPadding(id, cp, cp, cp, cp)
+        // Kích thước riêng từng thẻ (v1.4): Rộng = nền thu hẹp vào giữa theo % + đệm ngang khớp theo;
+        // Dài = đệm dọc thêm trong thẻ. Ước lượng bề ngang thẻ từ chiều rộng màn hình.
+        val fullCardW = (context.resources.displayMetrics.widthPixels / density - 2 * p.padDp).coerceAtLeast(200f)
+        fun cardPadWH(id: Int, wPct: Int, hDp: Int, slotW: Float) {
+            val side = ((9f + (100 - wPct.coerceIn(70, 100)) / 100f * slotW / 2f) * density).toInt()
+            val vert = ((9f + hDp.coerceIn(0, 18)) * density).toInt()
+            views.setViewPadding(id, side, vert, side, vert)
+        }
+        fun cardBitmap(w: Int, h: Int, wPct: Int, r: Float, color: Int): Bitmap {
+            val wp = wPct.coerceIn(70, 100)
+            if (wp >= 100) return roundedBitmap(w, h, r, color, 0)
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val cv = Canvas(bmp)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+            val inset = (100 - wp) / 100f * w / 2f
+            cv.drawRoundRect(RectF(inset, 0f, w - inset, h.toFloat()), r, r, paint)
+            return bmp
         }
         val padPx = (p.padDp.coerceIn(4, 24) * density * (1f + (fill - 1f) * 0.5f)).toInt()
         views.setViewPadding(R.id.contentRoot, padPx, padPx, padPx, padPx)
@@ -226,22 +239,17 @@ object WidgetUpdater {
             ts(R.id.qrName, 7.5f)
             ts(R.id.qrCaptionFloat, 10f)
             ts(R.id.qrNameFloat, 7.5f)
-            // Tỉ lệ kích thước riêng từng thẻ (v1.4, chỉnh trong app 80–130%).
-            val wf = p.weatherScalePct.coerceIn(80, 130) / 100f
-            val ef = p.eventsScalePct.coerceIn(80, 130) / 100f
-            val rf = p.rightScalePct.coerceIn(80, 130) / 100f
-            val hf = p.healthScalePct.coerceIn(80, 130) / 100f
-            ts(R.id.tempText, 15f, wf)
-            ts(R.id.weatherDesc, 10.5f, wf)
-            ts(R.id.weatherSub, 9.5f, wf)
-            ts(R.id.eventsTitle, 10f, ef)
-            ts(R.id.ev1Name, 11.5f, ef)
-            ts(R.id.ev2Name, 11.5f, ef)
-            ts(R.id.ev1Days, 11f, ef)
-            ts(R.id.ev2Days, 11f, ef)
-            ts(R.id.rightTitle, 10f, rf)
-            ts(R.id.rightMain, 12f, rf)
-            ts(R.id.rightSub, 10f, rf)
+            ts(R.id.tempText, 15f)
+            ts(R.id.weatherDesc, 10.5f)
+            ts(R.id.weatherSub, 9.5f)
+            ts(R.id.eventsTitle, 10f)
+            ts(R.id.ev1Name, 11.5f)
+            ts(R.id.ev2Name, 11.5f)
+            ts(R.id.ev1Days, 11f)
+            ts(R.id.ev2Days, 11f)
+            ts(R.id.rightTitle, 10f)
+            ts(R.id.rightMain, 12f)
+            ts(R.id.rightSub, 10f)
             ts(R.id.footerText, 10f)
 
             views.setViewVisibility(R.id.stretchSpacer, if (p.stretch) View.VISIBLE else View.GONE)
@@ -255,11 +263,11 @@ object WidgetUpdater {
             views.setTextViewText(R.id.subText, subStr)
             views.setTextColor(R.id.subText, secondary)
 
-            val cardBg = roundedBitmap(420, 170, cornerPx * 0.55f, argb(34, textRgb), 0)
+            val cardColor = argb(34, textRgb)
             views.setViewVisibility(R.id.weatherCard, if (p.showWeather) View.VISIBLE else View.GONE)
             if (p.showWeather) {
-                cardPad(R.id.weatherContent, p.weatherScalePct)
-                views.setImageViewBitmap(R.id.weatherCardBg, cardBg)
+                cardPadWH(R.id.weatherContent, p.weatherWPct, p.weatherHDp, fullCardW * 0.41f)
+                views.setImageViewBitmap(R.id.weatherCardBg, cardBitmap(420, 170, p.weatherWPct, cornerPx * 0.55f, cardColor))
                 if (w != null) {
                     views.setImageViewResource(R.id.weatherIcon, Weather.iconRes(w.code, hour))
                     views.setTextViewText(R.id.tempText, "${w.tempNow}°C")
@@ -279,8 +287,8 @@ object WidgetUpdater {
             // ---- Thẻ danh sách sự kiện (ở giữa) ----
             views.setViewVisibility(R.id.eventsCard, if (p.showEvents && infos.isNotEmpty()) View.VISIBLE else View.GONE)
             if (p.showEvents && infos.isNotEmpty()) {
-                cardPad(R.id.eventsContent, p.eventsScalePct)
-                views.setImageViewBitmap(R.id.eventsCardBg, roundedBitmap(860, 300, cornerPx * 0.55f, argb(34, textRgb), 0))
+                cardPadWH(R.id.eventsContent, p.eventsWPct, p.eventsHDp, fullCardW)
+                views.setImageViewBitmap(R.id.eventsCardBg, cardBitmap(860, 300, p.eventsWPct, cornerPx * 0.55f, cardColor))
                 views.setTextColor(R.id.eventsTitle, primary)
                 val first = infos[0]
                 views.setTextViewText(R.id.ev1Name, "${first.event.name} · ${"%02d".format(first.next.dayOfMonth)}/${"%02d".format(first.next.monthValue)}")
@@ -302,15 +310,15 @@ object WidgetUpdater {
             // ---- Thẻ sức khỏe thiết bị (v1.4) ----
             views.setViewVisibility(R.id.healthCard, if (p.showHealth) View.VISIBLE else View.GONE)
             if (p.showHealth) {
-                cardPad(R.id.healthContent, p.healthScalePct)
-                views.setImageViewBitmap(R.id.healthCardBg, roundedBitmap(860, 340, cornerPx * 0.55f, argb(34, textRgb), 0))
-                ts(R.id.healthTitle, 10f, hf)
-                ts(R.id.h1Label, 10.5f, hf)
-                ts(R.id.h1Value, 10.5f, hf)
-                ts(R.id.h2Label, 10.5f, hf)
-                ts(R.id.h2Value, 10.5f, hf)
-                ts(R.id.h3Label, 10.5f, hf)
-                ts(R.id.h3Value, 10.5f, hf)
+                cardPadWH(R.id.healthContent, p.healthWPct, p.healthHDp, fullCardW)
+                views.setImageViewBitmap(R.id.healthCardBg, cardBitmap(860, 340, p.healthWPct, cornerPx * 0.55f, cardColor))
+                ts(R.id.healthTitle, 10f)
+                ts(R.id.h1Label, 10.5f)
+                ts(R.id.h1Value, 10.5f)
+                ts(R.id.h2Label, 10.5f)
+                ts(R.id.h2Value, 10.5f)
+                ts(R.id.h3Label, 10.5f)
+                ts(R.id.h3Value, 10.5f)
                 val dh = DeviceHealth.read(context)
                 views.setTextViewText(R.id.healthTitle, "SỨC KHỎE THIẾT BỊ")
                 views.setTextViewText(R.id.h1Label, "Pin")
@@ -332,8 +340,8 @@ object WidgetUpdater {
             }
 
             // ---- Thẻ thông tin góc phải (chọn trong app) ----
-            cardPad(R.id.rightContent, p.rightScalePct)
-            views.setImageViewBitmap(R.id.rightCardBg, cardBg)
+            cardPadWH(R.id.rightContent, p.rightWPct, p.rightHDp, fullCardW * 0.59f)
+            views.setImageViewBitmap(R.id.rightCardBg, cardBitmap(420, 170, p.rightWPct, cornerPx * 0.55f, cardColor))
             views.setTextColor(R.id.rightTitle, primary)
             views.setTextColor(R.id.rightMain, primary)
             views.setTextColor(R.id.rightSub, muted)

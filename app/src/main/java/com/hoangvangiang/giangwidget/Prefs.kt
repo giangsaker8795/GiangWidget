@@ -25,18 +25,31 @@ class Prefs(context: Context) {
     var showHealth: Boolean
         get() = sp.getBoolean("showHealth", true)
         set(v) = sp.edit().putBoolean("showHealth", v).apply()
-    var healthScalePct: Int
-        get() = sp.getInt("healthScalePct", 100)
-        set(v) = sp.edit().putInt("healthScalePct", v).apply()
-    var eventsScalePct: Int
-        get() = sp.getInt("eventsScalePct", 100)
-        set(v) = sp.edit().putInt("eventsScalePct", v).apply()
-    var weatherScalePct: Int
-        get() = sp.getInt("weatherScalePct", 100)
-        set(v) = sp.edit().putInt("weatherScalePct", v).apply()
-    var rightScalePct: Int
-        get() = sp.getInt("rightScalePct", 100)
-        set(v) = sp.edit().putInt("rightScalePct", v).apply()
+    // Kích thước riêng từng thẻ: Rộng (% bề ngang) + Dài (đệm dọc thêm, dp).
+    var healthWPct: Int
+        get() = sp.getInt("healthWPct", 100)
+        set(v) = sp.edit().putInt("healthWPct", v).apply()
+    var healthHDp: Int
+        get() = sp.getInt("healthHDp", 0)
+        set(v) = sp.edit().putInt("healthHDp", v).apply()
+    var eventsWPct: Int
+        get() = sp.getInt("eventsWPct", 100)
+        set(v) = sp.edit().putInt("eventsWPct", v).apply()
+    var eventsHDp: Int
+        get() = sp.getInt("eventsHDp", 0)
+        set(v) = sp.edit().putInt("eventsHDp", v).apply()
+    var weatherWPct: Int
+        get() = sp.getInt("weatherWPct", 100)
+        set(v) = sp.edit().putInt("weatherWPct", v).apply()
+    var weatherHDp: Int
+        get() = sp.getInt("weatherHDp", 0)
+        set(v) = sp.edit().putInt("weatherHDp", v).apply()
+    var rightWPct: Int
+        get() = sp.getInt("rightWPct", 100)
+        set(v) = sp.edit().putInt("rightWPct", v).apply()
+    var rightHDp: Int
+        get() = sp.getInt("rightHDp", 0)
+        set(v) = sp.edit().putInt("rightHDp", v).apply()
     var showQr: Boolean
         get() = sp.getBoolean("showQr", true)
         set(v) = sp.edit().putBoolean("showQr", v).apply()

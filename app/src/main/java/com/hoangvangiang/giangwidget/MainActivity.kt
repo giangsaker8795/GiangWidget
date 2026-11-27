@@ -151,10 +151,14 @@ private fun AppScreen() {
     var textIdx by remember { mutableIntStateOf(prefs.textColorIdx) }
     var textScale by remember { mutableFloatStateOf(prefs.textScalePct.toFloat()) }
     var qrScale by remember { mutableFloatStateOf(prefs.qrScalePct.toFloat()) }
-    var healthScale by remember { mutableFloatStateOf(prefs.healthScalePct.toFloat()) }
-    var eventsScale by remember { mutableFloatStateOf(prefs.eventsScalePct.toFloat()) }
-    var weatherScale by remember { mutableFloatStateOf(prefs.weatherScalePct.toFloat()) }
-    var rightScale by remember { mutableFloatStateOf(prefs.rightScalePct.toFloat()) }
+    var healthW by remember { mutableFloatStateOf(prefs.healthWPct.toFloat()) }
+    var healthH by remember { mutableFloatStateOf(prefs.healthHDp.toFloat()) }
+    var eventsW by remember { mutableFloatStateOf(prefs.eventsWPct.toFloat()) }
+    var eventsH by remember { mutableFloatStateOf(prefs.eventsHDp.toFloat()) }
+    var weatherW by remember { mutableFloatStateOf(prefs.weatherWPct.toFloat()) }
+    var weatherH by remember { mutableFloatStateOf(prefs.weatherHDp.toFloat()) }
+    var rightW by remember { mutableFloatStateOf(prefs.rightWPct.toFloat()) }
+    var rightH by remember { mutableFloatStateOf(prefs.rightHDp.toFloat()) }
     var qrFloat by remember { mutableStateOf(prefs.qrFloat) }
     var qrOffY by remember { mutableFloatStateOf(prefs.qrOffY.toFloat()) }
     var qrOffX by remember { mutableFloatStateOf(prefs.qrOffX.toFloat()) }
@@ -222,7 +226,9 @@ private fun AppScreen() {
                 textScalePct = textScale, qrScalePct = qrScale,
                 padDp = padVal.toInt(), cornerDp = cornerVal.toInt(), stretch = stretch,
                 rightMode = rightMode, blogStats = blogStats,
-                qrFloat = qrFloat, qrOffY = qrOffY.toInt(), qrOffX = qrOffX.toInt()
+                qrFloat = qrFloat, qrOffY = qrOffY.toInt(), qrOffX = qrOffX.toInt(),
+                healthW = healthW, healthH = healthH, eventsW = eventsW, eventsH = eventsH,
+                weatherW = weatherW, weatherH = weatherH, rightW = rightW, rightH = rightH
             )
 
             // ---- Mục hiển thị ----
@@ -368,32 +374,60 @@ private fun AppScreen() {
             SectionTitle(Icons.Filled.AspectRatio, "KÍCH THƯỚC 4 THẺ")
             Spacer(Modifier.height(6.dp))
             SectionCard {
-                SliderRow(Icons.Filled.Favorite, "Thẻ sức khỏe thiết bị", healthScale, 80f..130f, 9, "%") { healthScale = it }
+                SliderRow(Icons.Filled.SwapHoriz, "Thẻ sức khỏe — Rộng", healthW, 70f..100f, 5, "%") { healthW = it }
                 Slider(
-                    value = healthScale, onValueChange = { healthScale = it },
-                    onValueChangeFinished = { prefs.healthScalePct = healthScale.toInt(); refresh() },
-                    valueRange = 80f..130f, steps = 9,
+                    value = healthW, onValueChange = { healthW = it },
+                    onValueChangeFinished = { prefs.healthWPct = healthW.toInt(); refresh() },
+                    valueRange = 70f..100f, steps = 5,
                     colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
                 )
-                SliderRow(Icons.Filled.Star, "Thẻ sự kiện", eventsScale, 80f..130f, 9, "%") { eventsScale = it }
+                SliderRow(Icons.Filled.SwapVert, "Thẻ sức khỏe — Dài", healthH, 0f..18f, 17, "") { healthH = it }
                 Slider(
-                    value = eventsScale, onValueChange = { eventsScale = it },
-                    onValueChangeFinished = { prefs.eventsScalePct = eventsScale.toInt(); refresh() },
-                    valueRange = 80f..130f, steps = 9,
+                    value = healthH, onValueChange = { healthH = it },
+                    onValueChangeFinished = { prefs.healthHDp = healthH.toInt(); refresh() },
+                    valueRange = 0f..18f, steps = 17,
                     colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
                 )
-                SliderRow(Icons.Filled.Cloud, "Thẻ thời tiết", weatherScale, 80f..130f, 9, "%") { weatherScale = it }
+                SliderRow(Icons.Filled.SwapHoriz, "Thẻ sự kiện — Rộng", eventsW, 70f..100f, 5, "%") { eventsW = it }
                 Slider(
-                    value = weatherScale, onValueChange = { weatherScale = it },
-                    onValueChangeFinished = { prefs.weatherScalePct = weatherScale.toInt(); refresh() },
-                    valueRange = 80f..130f, steps = 9,
+                    value = eventsW, onValueChange = { eventsW = it },
+                    onValueChangeFinished = { prefs.eventsWPct = eventsW.toInt(); refresh() },
+                    valueRange = 70f..100f, steps = 5,
                     colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
                 )
-                SliderRow(Icons.Filled.Dashboard, "Thẻ góc phải (blog / giờ hoàng đạo…)", rightScale, 80f..130f, 9, "%") { rightScale = it }
+                SliderRow(Icons.Filled.SwapVert, "Thẻ sự kiện — Dài", eventsH, 0f..18f, 17, "") { eventsH = it }
                 Slider(
-                    value = rightScale, onValueChange = { rightScale = it },
-                    onValueChangeFinished = { prefs.rightScalePct = rightScale.toInt(); refresh() },
-                    valueRange = 80f..130f, steps = 9,
+                    value = eventsH, onValueChange = { eventsH = it },
+                    onValueChangeFinished = { prefs.eventsHDp = eventsH.toInt(); refresh() },
+                    valueRange = 0f..18f, steps = 17,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.SwapHoriz, "Thẻ thời tiết — Rộng", weatherW, 70f..100f, 5, "%") { weatherW = it }
+                Slider(
+                    value = weatherW, onValueChange = { weatherW = it },
+                    onValueChangeFinished = { prefs.weatherWPct = weatherW.toInt(); refresh() },
+                    valueRange = 70f..100f, steps = 5,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.SwapVert, "Thẻ thời tiết — Dài", weatherH, 0f..18f, 17, "") { weatherH = it }
+                Slider(
+                    value = weatherH, onValueChange = { weatherH = it },
+                    onValueChangeFinished = { prefs.weatherHDp = weatherH.toInt(); refresh() },
+                    valueRange = 0f..18f, steps = 17,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.SwapHoriz, "Thẻ góc phải — Rộng", rightW, 70f..100f, 5, "%") { rightW = it }
+                Slider(
+                    value = rightW, onValueChange = { rightW = it },
+                    onValueChangeFinished = { prefs.rightWPct = rightW.toInt(); refresh() },
+                    valueRange = 70f..100f, steps = 5,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.SwapVert, "Thẻ góc phải — Dài", rightH, 0f..18f, 17, "") { rightH = it }
+                Slider(
+                    value = rightH, onValueChange = { rightH = it },
+                    onValueChangeFinished = { prefs.rightHDp = rightH.toInt(); refresh() },
+                    valueRange = 0f..18f, steps = 17,
                     colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
                 )
             }
@@ -681,7 +715,9 @@ private fun WidgetPreview(
     qrFreeText: String, events: List<WidgetEvent>, weather: Weather.Data?,
     textScalePct: Float, qrScalePct: Float, padDp: Int, cornerDp: Int, stretch: Boolean,
     rightMode: Int, blogStats: BlogStats.Data?,
-    qrFloat: Boolean, qrOffY: Int, qrOffX: Int
+    qrFloat: Boolean, qrOffY: Int, qrOffX: Int,
+    healthW: Float, healthH: Float, eventsW: Float, eventsH: Float,
+    weatherW: Float, weatherH: Float, rightW: Float, rightH: Float
 ) {
     val tsf = textScalePct / 100f
     val health = remember { DeviceHealth.read(LocalContext.current) }
@@ -817,8 +853,8 @@ private fun WidgetPreview(
                 if (showHealth) {
                     Spacer(Modifier.height(8.dp))
                     Box(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                            .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = ((100 - healthW) * 1.6f).dp).clip(RoundedCornerShape(12.dp))
+                            .background(textColor.copy(alpha = 0.13f)).padding(horizontal = 8.dp, vertical = (8 + healthH).dp)
                     ) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -848,8 +884,8 @@ private fun WidgetPreview(
                 if (showEvents && sortedInfos.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Box(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                            .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = ((100 - eventsW) * 1.6f).dp).clip(RoundedCornerShape(12.dp))
+                            .background(textColor.copy(alpha = 0.13f)).padding(horizontal = 8.dp, vertical = (8 + eventsH).dp)
                     ) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -887,8 +923,8 @@ private fun WidgetPreview(
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     if (showWeather) {
                         Box(
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                                .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
+                            modifier = Modifier.weight(1f).padding(horizontal = ((100 - weatherW) * 0.8f).dp).clip(RoundedCornerShape(12.dp))
+                                .background(textColor.copy(alpha = 0.13f)).padding(horizontal = 8.dp, vertical = (8 + weatherH).dp)
                         ) {
                             Column {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -908,8 +944,8 @@ private fun WidgetPreview(
                         }
                     }
                     Box(
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                            .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
+                        modifier = Modifier.weight(1f).padding(horizontal = ((100 - rightW) * 0.8f).dp).clip(RoundedCornerShape(12.dp))
+                            .background(textColor.copy(alpha = 0.13f)).padding(horizontal = 8.dp, vertical = (8 + rightH).dp)
                     ) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
