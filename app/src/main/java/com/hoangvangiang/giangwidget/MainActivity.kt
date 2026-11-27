@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -111,6 +114,10 @@ private val CardBorder = Color(0xFFEBD9BE)
 private val BrownText = Color(0xFF3E2A18)
 private val MutedText = Color(0xFF8A6D4F)
 
+/** Màu trong Prefs lưu dạng 0xRRGGBB (không có byte alpha) — Color(Int) của Compose hiểu là ARGB
+ *  nên thiếu bước này màu sẽ trong suốt hoàn toàn (lỗi vòng chọn màu trống ở v1.3.0). */
+private fun opaque(rgb: Int): Color = Color(0xFF000000.toInt() or rgb)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -169,7 +176,7 @@ private fun AppScreen() {
         prefs.qrFreeText = qrFreeText
     }
 
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars).verticalScroll(rememberScrollState())) {
         // ---- Đầu trang: icon app = logo blog trong suốt ----
         Box(
             modifier = Modifier.fillMaxWidth()
@@ -538,7 +545,7 @@ private fun ColorRow(label: String, colors: IntArray, selected: Int, onPick: (In
         colors.forEachIndexed { i, rgb ->
             Box(
                 modifier = Modifier.padding(start = 7.dp).size(24.dp).clip(CircleShape)
-                    .background(Color(rgb))
+                    .background(opaque(rgb))
                     .border(
                         if (i == selected) 2.5.dp else 1.dp,
                         if (i == selected) Orange else CardBorder,
@@ -648,7 +655,7 @@ private fun WidgetPreview(
         SimpleDateFormat("EEEE, dd 'tháng' MM, yyyy", Locale("vi", "VN")).format(Date())
             .replaceFirstChar { it.uppercase() }
     }
-    val textColor = Color(Prefs.TEXT_COLORS[textIdx])
+    val textColor = opaque(Prefs.TEXT_COLORS[textIdx])
     val qrContent = remember(qrMode, bankBin, accountNo, qrAmount, qrNote, qrFreeText) {
         if (qrMode == "vietqr" && bankBin.isNotBlank() && accountNo.isNotBlank()) {
             VietQR.buildPayload(bankBin, accountNo, qrAmount, qrNote)
@@ -700,7 +707,7 @@ private fun WidgetPreview(
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().height(360.dp).clip(RoundedCornerShape(cornerDp.dp))
-                .background(Color(Prefs.BG_COLORS[bgIdx]).copy(alpha = (100f - transparency) / 100f))
+                .background(opaque(Prefs.BG_COLORS[bgIdx]).copy(alpha = (100f - transparency) / 100f))
                 .border(1.dp, textColor.copy(alpha = 0.25f), RoundedCornerShape(cornerDp.dp))
                 .padding(padDp.dp)
         ) {
@@ -861,7 +868,7 @@ private fun WidgetPreview(
                 if (showLogo) {
                     val dotColor = when {
                         blogStats == null -> Color(0xFFF08A24)
-                        System.currentTimeMillis() - blogStats.fetchedAt < 40 * 60 * 1000L -> Color(0xFF3E9B4F)
+                        System.currentTimeMillis() - blogStats.fetchedAt < 70 * 60 * 1000L -> Color(0xFF3E9B4F)
                         else -> Color(0xFFD64541)
                     }
                     Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {

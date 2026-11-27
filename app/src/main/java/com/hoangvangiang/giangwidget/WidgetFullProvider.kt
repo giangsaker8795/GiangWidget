@@ -15,7 +15,7 @@ class WidgetFullProvider : AppWidgetProvider() {
         val prefs = Prefs(context)
         val wStale = prefs.weather.let { it == null || System.currentTimeMillis() - it.fetchedAt >= 25 * 60 * 1000L }
         val bStale = prefs.blogToken.isNotBlank() &&
-            prefs.blogStats.let { it == null || System.currentTimeMillis() - it.fetchedAt >= 25 * 60 * 1000L }
+            prefs.blogStats.let { it == null || System.currentTimeMillis() - it.fetchedAt >= 60 * 60 * 1000L }
         if (!wStale && !bStale) return
         val result = goAsync()
         thread {

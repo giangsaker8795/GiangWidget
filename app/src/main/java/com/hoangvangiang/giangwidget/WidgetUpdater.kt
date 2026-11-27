@@ -363,21 +363,48 @@ object WidgetUpdater {
             val bsNow = p.blogStats
             val dotRes = when {
                 p.blogToken.isBlank() || bsNow == null -> R.drawable.dot_orange
-                System.currentTimeMillis() - bsNow.fetchedAt < 40 * 60 * 1000L -> R.drawable.dot_green
+                System.currentTimeMillis() - bsNow.fetchedAt < 70 * 60 * 1000L -> R.drawable.dot_green
                 else -> R.drawable.dot_red
             }
             views.setImageViewResource(R.id.footerDot, dotRes)
         }
 
-        val intent = Intent(context, MainActivity::class.java).apply {
+        // ---- Thao tác chạm (v1.3.1): mỗi vùng mở đúng app của nó ----
+        val appIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        val pending = PendingIntent.getActivity(
-            context, if (compact) 2 else 1, intent,
+        val appPending = PendingIntent.getActivity(
+            context, if (compact) 2 else 1, appIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        views.setOnClickPendingIntent(R.id.widgetBg, pending)
-        views.setOnClickPendingIntent(R.id.widgetRoot, pending)
+        fun tapPkg(id: Int, pkg: String, req: Int) {
+            val pm = context.packageManager
+            val li = pm.getLaunchIntentForPackage(pkg) ?: Intent(Intent.ACTION_MAIN).apply {
+                setPackage(pkg)
+                addCategory(Intent.CATEGORY_LAUNCHER)
+            }
+            li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val pi = PendingIntent.getActivity(
+                context, req, li,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(id, pi)
+        }
+        if (compact) {
+            // Compact không có avatar: giữ chạm cả thân widget để mở app.
+            views.setOnClickPendingIntent(R.id.widgetRoot, appPending)
+            views.setOnClickPendingIntent(R.id.contentRoot, appPending)
+            tapPkg(R.id.clockText, "com.android.deskclock", 23)
+        } else {
+            // Full: CHỈ avatar mở app Widget của Giảng (Giảng chốt 2026-11-27).
+            views.setOnClickPendingIntent(R.id.avatarImg, appPending)
+            tapPkg(R.id.clockGroup, "com.android.deskclock", 21)
+            tapPkg(R.id.weatherCard, "com.miui.weather2", 22)
+            tapPkg(R.id.eventsCard, "com.android.calendar", 24)
+            if (p.rightCardMode == 2) {
+                tapPkg(R.id.rightCard, "org.chromium.webapk.a5e9b55078259931f_v2", 25)
+            }
+        }
         return views
     }
 
