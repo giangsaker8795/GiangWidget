@@ -140,6 +140,7 @@ private fun AppScreen() {
     var showLunar by remember { mutableStateOf(prefs.showLunar) }
     var showWeather by remember { mutableStateOf(prefs.showWeather) }
     var showEvents by remember { mutableStateOf(prefs.showEvents) }
+    var showHealth by remember { mutableStateOf(prefs.showHealth) }
     var rightMode by remember { mutableIntStateOf(prefs.rightCardMode) }
     var blogToken by remember { mutableStateOf(prefs.blogToken) }
     var blogStats by remember { mutableStateOf(prefs.blogStats) }
@@ -150,6 +151,10 @@ private fun AppScreen() {
     var textIdx by remember { mutableIntStateOf(prefs.textColorIdx) }
     var textScale by remember { mutableFloatStateOf(prefs.textScalePct.toFloat()) }
     var qrScale by remember { mutableFloatStateOf(prefs.qrScalePct.toFloat()) }
+    var healthScale by remember { mutableFloatStateOf(prefs.healthScalePct.toFloat()) }
+    var eventsScale by remember { mutableFloatStateOf(prefs.eventsScalePct.toFloat()) }
+    var weatherScale by remember { mutableFloatStateOf(prefs.weatherScalePct.toFloat()) }
+    var rightScale by remember { mutableFloatStateOf(prefs.rightScalePct.toFloat()) }
     var qrFloat by remember { mutableStateOf(prefs.qrFloat) }
     var qrOffY by remember { mutableFloatStateOf(prefs.qrOffY.toFloat()) }
     var qrOffX by remember { mutableFloatStateOf(prefs.qrOffX.toFloat()) }
@@ -209,7 +214,7 @@ private fun AppScreen() {
             Spacer(Modifier.height(6.dp))
             WidgetPreview(
                 showClock = showClock, showLunar = showLunar, showWeather = showWeather,
-                showEvents = showEvents, showQr = showQr, showLogo = showLogo,
+                showEvents = showEvents, showHealth = showHealth, showQr = showQr, showLogo = showLogo,
                 transparency = transparency, bgIdx = bgIdx, textIdx = textIdx,
                 qrMode = qrMode, bankBin = bankBin, accountNo = accountNo,
                 accountName = accountName, qrAmount = qrAmount, qrNote = qrNote,
@@ -232,6 +237,8 @@ private fun AppScreen() {
                 SwitchRow(Icons.Filled.Cloud, "Thời tiết Đại Từ", showWeather) { showWeather = it; prefs.showWeather = it; refresh() }
                 DividerSoft()
                 SwitchRow(Icons.Filled.Star, "Sự kiện đếm ngược", showEvents) { showEvents = it; prefs.showEvents = it; refresh() }
+                DividerSoft()
+                SwitchRow(Icons.Filled.Favorite, "Sức khỏe thiết bị (pin · RAM · bộ nhớ)", showHealth) { showHealth = it; prefs.showHealth = it; refresh() }
                 DividerSoft()
                 SwitchRow(Icons.Filled.QrCode2, "Mã QR chuyển tiền", showQr) { showQr = it; prefs.showQr = it; refresh() }
                 DividerSoft()
@@ -354,6 +361,41 @@ private fun AppScreen() {
                 )
                 DividerSoft()
                 SwitchRow(Icons.Filled.OpenInFull, "Giãn nội dung đầy chiều cao", stretch) { stretch = it; prefs.stretch = it; refresh() }
+            }
+
+            // ---- Kích thước 4 thẻ ----
+            Spacer(Modifier.height(14.dp))
+            SectionTitle(Icons.Filled.AspectRatio, "KÍCH THƯỚC 4 THẺ")
+            Spacer(Modifier.height(6.dp))
+            SectionCard {
+                SliderRow(Icons.Filled.Favorite, "Thẻ sức khỏe thiết bị", healthScale, 80f..130f, 9, "%") { healthScale = it }
+                Slider(
+                    value = healthScale, onValueChange = { healthScale = it },
+                    onValueChangeFinished = { prefs.healthScalePct = healthScale.toInt(); refresh() },
+                    valueRange = 80f..130f, steps = 9,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.Star, "Thẻ sự kiện", eventsScale, 80f..130f, 9, "%") { eventsScale = it }
+                Slider(
+                    value = eventsScale, onValueChange = { eventsScale = it },
+                    onValueChangeFinished = { prefs.eventsScalePct = eventsScale.toInt(); refresh() },
+                    valueRange = 80f..130f, steps = 9,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.Cloud, "Thẻ thời tiết", weatherScale, 80f..130f, 9, "%") { weatherScale = it }
+                Slider(
+                    value = weatherScale, onValueChange = { weatherScale = it },
+                    onValueChangeFinished = { prefs.weatherScalePct = weatherScale.toInt(); refresh() },
+                    valueRange = 80f..130f, steps = 9,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
+                SliderRow(Icons.Filled.Dashboard, "Thẻ góc phải (blog / giờ hoàng đạo…)", rightScale, 80f..130f, 9, "%") { rightScale = it }
+                Slider(
+                    value = rightScale, onValueChange = { rightScale = it },
+                    onValueChangeFinished = { prefs.rightScalePct = rightScale.toInt(); refresh() },
+                    valueRange = 80f..130f, steps = 9,
+                    colors = SliderDefaults.colors(thumbColor = Orange, activeTrackColor = Orange)
+                )
             }
 
             // ---- Mã QR ----
@@ -632,7 +674,7 @@ private fun AddEventDialog(onDismiss: () -> Unit, onAdd: (String, Int, Int) -> U
 @Composable
 private fun WidgetPreview(
     showClock: Boolean, showLunar: Boolean, showWeather: Boolean,
-    showEvents: Boolean, showQr: Boolean, showLogo: Boolean,
+    showEvents: Boolean, showHealth: Boolean, showQr: Boolean, showLogo: Boolean,
     transparency: Float, bgIdx: Int, textIdx: Int,
     qrMode: String, bankBin: String, accountNo: String,
     accountName: String, qrAmount: String, qrNote: String,
@@ -642,6 +684,7 @@ private fun WidgetPreview(
     qrFloat: Boolean, qrOffY: Int, qrOffX: Int
 ) {
     val tsf = textScalePct / 100f
+    val health = remember { DeviceHealth.read(LocalContext.current) }
     var clock by remember { mutableStateOf("--:--") }
     LaunchedEffect(Unit) {
         while (true) {
@@ -770,6 +813,37 @@ private fun WidgetPreview(
                 }
                 if (stretch) {
                     Spacer(Modifier.weight(1f))
+                }
+                if (showHealth) {
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                            .background(textColor.copy(alpha = 0.13f)).padding(8.dp)
+                    ) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(12.dp), tint = Color(0xFFE07B2A))
+                                Spacer(Modifier.width(5.dp))
+                                Text("SỨC KHỎE THIẾT BỊ", color = textColor, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            listOf(
+                                Triple("Pin", DeviceHealth.battText(health), health.battPct),
+                                Triple("RAM", health.ramText, health.ramUsedPct),
+                                Triple("Bộ nhớ trong", health.storText, health.storUsedPct)
+                            ).forEach { (label, value, pct) ->
+                                Row(modifier = Modifier.padding(top = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(label, color = textColor, fontSize = (10.5 * tsf).sp, modifier = Modifier.weight(1f))
+                                    Text(value, color = textColor.copy(alpha = 0.85f), fontSize = (10.5 * tsf).sp)
+                                }
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 3.dp).height(4.dp)
+                                        .clip(RoundedCornerShape(99.dp)).background(textColor.copy(alpha = 0.18f))
+                                ) {
+                                    Box(modifier = Modifier.fillMaxWidth(pct / 100f).height(4.dp).background(Color(0xFFF08A24)))
+                                }
+                            }
+                        }
+                    }
                 }
                 if (showEvents && sortedInfos.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))

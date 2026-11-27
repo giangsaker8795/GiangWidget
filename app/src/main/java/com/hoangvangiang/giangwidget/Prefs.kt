@@ -22,6 +22,21 @@ class Prefs(context: Context) {
     var showEvents: Boolean
         get() = sp.getBoolean("showEvents", true)
         set(v) = sp.edit().putBoolean("showEvents", v).apply()
+    var showHealth: Boolean
+        get() = sp.getBoolean("showHealth", true)
+        set(v) = sp.edit().putBoolean("showHealth", v).apply()
+    var healthScalePct: Int
+        get() = sp.getInt("healthScalePct", 100)
+        set(v) = sp.edit().putInt("healthScalePct", v).apply()
+    var eventsScalePct: Int
+        get() = sp.getInt("eventsScalePct", 100)
+        set(v) = sp.edit().putInt("eventsScalePct", v).apply()
+    var weatherScalePct: Int
+        get() = sp.getInt("weatherScalePct", 100)
+        set(v) = sp.edit().putInt("weatherScalePct", v).apply()
+    var rightScalePct: Int
+        get() = sp.getInt("rightScalePct", 100)
+        set(v) = sp.edit().putInt("rightScalePct", v).apply()
     var showQr: Boolean
         get() = sp.getBoolean("showQr", true)
         set(v) = sp.edit().putBoolean("showQr", v).apply()
