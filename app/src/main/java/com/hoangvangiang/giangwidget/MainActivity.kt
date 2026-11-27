@@ -29,6 +29,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apps
@@ -720,7 +724,8 @@ private fun WidgetPreview(
     weatherW: Float, weatherH: Float, rightW: Float, rightH: Float
 ) {
     val tsf = textScalePct / 100f
-    val health = remember { DeviceHealth.read(LocalContext.current) }
+    val previewCtx = LocalContext.current
+    val health = remember { DeviceHealth.read(previewCtx) }
     var clock by remember { mutableStateOf("--:--") }
     LaunchedEffect(Unit) {
         while (true) {
