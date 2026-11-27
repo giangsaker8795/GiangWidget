@@ -464,16 +464,9 @@ object WidgetUpdater {
     fun updateAll(context: Context, manager: AppWidgetManager, providerClass: Class<*>, compact: Boolean) {
         val ids = manager.getAppWidgetIds(ComponentName(context, providerClass))
         for (id in ids) {
-            // Đọc chiều cao thật của ô widget để phóng nội dung cho đầy (v1.2.1).
-            val fill = if (compact) 1f else {
-                val maxH = try {
-                    manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-                } catch (e: Exception) {
-                    0
-                }
-                if (maxH > 0) (maxH / 330f).coerceIn(0.75f, 1.35f) else 1f
-            }
-            manager.updateAppWidget(id, buildViews(context, compact, fill))
+            // KHÓA CỐ ĐỊNH kích thước theo đúng cài đặt của Giảng (chốt 2026-11-27):
+            // không còn tự phóng/thu nội dung theo chiều cao ô widget như v1.2.1.
+            manager.updateAppWidget(id, buildViews(context, compact, 1f))
         }
     }
 
