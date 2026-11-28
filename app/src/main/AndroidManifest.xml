@@ -35,6 +35,11 @@
                 android:resource="@xml/widget_full_info" />
         </receiver>
 
+        <provider
+            android:name=".WidgetDataProvider"
+            android:authorities="com.hoangvangiang.giangwidget.provider"
+            android:exported="true" />
+
         <receiver
             android:name=".WidgetCompactProvider"
             android:exported="true"
